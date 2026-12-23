@@ -1,19 +1,30 @@
-# Build Angular application
-FROM node:14.15-alpine AS build-ui
+# Build stage
+FROM node:22-alpine AS build
 
-WORKDIR /usr/local/app
-COPY package.json package-lock.json ./ui/
-RUN cd ui && npm ci && npm install -g @angular/cli@11.0.1 && cd ../
-COPY --from=epidemics-engine /usr/local/engine/dist ./engine/dist
-COPY . ./ui
-RUN cd ./ui && ng build --configuration production
+WORKDIR /app
+# Copy root workspace files
+COPY package.json tsconfig.base.json ./
+# Copy engine
+COPY engine/package.json engine/tsconfig.json ./engine/
+COPY engine/src ./engine/src
+# Copy UI
+COPY ui/package.json ui/angular.json ui/tsconfig.json ui/tsconfig.app.json ./ui/
+COPY ui/src ./ui/src
+COPY ui/public ./ui/public
 
-# Copy Angular application in nginx container
-FROM nginx:stable
+# Install all workspace dependencies
+RUN npm install --include-workspace-root=false
+
+# Build engine first, then UI
+RUN npm run build --workspace=@epidemics/engine
+RUN npm run build --workspace=@epidemics/ui -- --configuration production
+
+# Production stage — nginx
+FROM nginx:alpine AS production
 
 WORKDIR /usr/share/nginx/html
 RUN rm /etc/nginx/conf.d/default.conf
-COPY ./server-conf/ng-nginx.conf /etc/nginx/conf.d
-COPY --from=build-ui /usr/local/app/ui/dist/epidemics .
+COPY ui/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/ui/dist/epidemics/browser .
 
-EXPOSE 8080/tcp
+EXPOSE 80

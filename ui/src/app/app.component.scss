@@ -1,33 +1,60 @@
-@import '../styles.scss';
-
-.app-container {
-    position: absolute;
-    top: 60px;
-    bottom: 60px;
-    left: 0;
-    right: 0;
-}
-
-.app-sidenav {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 200px;
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .app-header {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    background-color: mat-color($epidemics-primary);
-    color: mat-color($epidemics-primary, 100);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 44px;
+  padding: 0 16px;
+  background: #1e1e2e;
+  border-bottom: 1px solid #2a2a3e;
+  flex-shrink: 0;
 }
 
-.app-footer {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    font-size: 12px;
+.app-logo {
+  font-size: 15px;
+  font-weight: 700;
+  color: #e0e0e0;
+  letter-spacing: 0.3px;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.app-nav a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 12px;
+  color: #8888a0;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.app-nav a:hover {
+  color: #c0c0d0;
+}
+
+.app-nav a.active {
+  color: #e0e0e0;
+  border-bottom-color: #7aa2f7;
+}
+
+.app-main {
+  flex: 1;
+  overflow-y: auto;
+  background: #16161e;
+  color: #c0c0d0;
 }

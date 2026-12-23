@@ -1,8 +1,5 @@
-/// <reference types="resize-observer-browser" />
-
 import { AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { MatSliderChange } from '@angular/material/slider';
 import { CannonBallWorldConfig, EARTH_GRAVITY, generateCannonBallWorld, Point2D } from '@epidemics/engine';
 import { CanvasDrawingService } from '../../../services/drawing/canvas-drawing.service';
 import { LiveRunnerService } from '../../../services/runner/live-runner.service';
@@ -10,6 +7,7 @@ import { SyncReplayRunnerService } from '../../../services/runner/sync-replay-ru
 import { ICanvasRunner } from '../../../services/runner/runner.interface';
 
 @Component({
+  standalone: false,
   selector: 'app-cannon-ball',
   templateUrl: './cannon-ball.component.html',
   styleUrls: ['./cannon-ball.component.scss'],
@@ -98,16 +96,16 @@ export class CannonBallComponent implements OnInit, AfterViewInit {
     };
   }
 
-  onGravityChange(change: MatSliderChange): void {
-    this.gravity = change.value;
+  onGravityChange(value: number): void {
+    this.gravity = value;
   }
 
-  onElasticityXChange(change: MatSliderChange): void {
-    this.elasticityX = change.value;
+  onElasticityXChange(value: number): void {
+    this.elasticityX = value;
   }
 
-  onElasticityYChange(change: MatSliderChange): void {
-    this.elasticityY = change.value;
+  onElasticityYChange(value: number): void {
+    this.elasticityY = value;
   }
 
 }

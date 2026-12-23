@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { ISpaceTimeRecord, WorldConfig } from '@epidemics/engine';
+import { IEpidemicsSnapshot, ISpaceTimeRecord, WorldConfig } from '@epidemics/engine';
 import { Observable } from 'rxjs';
-import * as io from 'socket.io-client';
+import { io, Socket } from 'socket.io-client';
 import { ReplayRunnerStartConfig } from '../../runner/runner.interface';
 import { ResourceCreated } from '../rest/rest.service';
 import { SocketConfig, SOCKET_CONFIG } from './socket.token';
@@ -11,7 +11,8 @@ export enum ComputationEvent {
   Start = "Start",
   Progressing = "Progressing",
   Complete = "Complete",
-  NotStarted = "NotStarted"
+  NotStarted = "NotStarted",
+  Failed = "Failed"
 }
 
 export interface IComputationProgress {
@@ -23,7 +24,8 @@ export interface IComputationProgress {
   progression?: {
     percent: number;
     etaInMs: number;
-  }
+  };
+  epidemics?: IEpidemicsSnapshot[];
 }
 
 export interface IComputationRequestEvent {
@@ -33,19 +35,18 @@ export interface IComputationRequestEvent {
 
 export interface IComputationProgressEvent<T> {
   type: ComputationEvent;
-  payload?: T,
-  progress?: IComputationProgress
+  payload?: T;
+  progress?: IComputationProgress;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class SocketService {
-  private socket: any;
+  private socket: Socket;
 
   constructor(@Inject(SOCKET_CONFIG) private socketCfg: SocketConfig, private matSnackBar: MatSnackBar) {
-    const ioFunc = (io as any).default ? (io as any).default : io;
-    this.socket = ioFunc(socketCfg.url, socketCfg.options);
+    this.socket = io(socketCfg.url, socketCfg.options);
   }
 
   init(): void {
@@ -53,32 +54,43 @@ export class SocketService {
     this.socket.on("connect", () => console.log("connected"));
 
     this.socket.on("computationRequestEvent", (event: IComputationRequestEvent) => {
-      const computationEventName = event.computing ? "Computation started" : "Computation not started";
-      this.matSnackBar.open(`${computationEventName}: ${event.reason}`, "Close", {
+      // Only surface refusals. The "computation started" confirmation is noise:
+      // the UI already shows computing progress inline.
+      if (event.computing) {
+        return;
+      }
+      this.matSnackBar.open(`Computation not started: ${event.reason}`, "Close", {
         duration: 10000
       });
     });
   }
-  
+
   computationProgress$(): Observable<IComputationProgressEvent<ISpaceTimeRecord | ResourceCreated>> {
     return new Observable((observer) => {
-      this.socket.on("computationProgressEvent", (event: any) => {
+      const handler = (event: unknown) => {
+        let parsedEvent = event;
         if (typeof event === "string") {
           try {
-            event = JSON.parse(event);
+            parsedEvent = JSON.parse(event);
           } catch (err) {
             console.error("Failed to parse a 'computationProgressEvent' message:", err);
             return;
           }
         }
 
-        const parsedEvent = event as IComputationProgressEvent<ISpaceTimeRecord>;
-        observer.next(parsedEvent);
-      });
+        observer.next(parsedEvent as IComputationProgressEvent<ISpaceTimeRecord | ResourceCreated>);
+      };
+
+      this.socket.on("computationProgressEvent", handler);
+
+      // Teardown: remove the listener when unsubscribed
+      return () => {
+        this.socket.off("computationProgressEvent", handler);
+      };
     });
   }
 
   requestComputation(config: ReplayRunnerStartConfig, worldConfig: WorldConfig): void {
-    this.socket.emit("computationRequest", {...config, ...worldConfig});
+    this.socket.emit("computationRequest", { ...config, ...worldConfig });
   }
 }

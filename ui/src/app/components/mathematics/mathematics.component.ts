@@ -2,6 +2,7 @@ import { Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { DeterminantNumber, NumberMatrix, TexMatrix, get2DRotationMatrix, NumberVector2D } from '@epidemics/engine';
 
 @Component({
+  standalone: false,
   selector: 'app-mathematics',
   templateUrl: './mathematics.component.html',
   styleUrls: ['./mathematics.component.scss'],

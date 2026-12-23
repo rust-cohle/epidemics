@@ -3,6 +3,7 @@ import { Directive, ElementRef, Input, SimpleChange } from '@angular/core';
 declare var MathJax: any;
 
 @Directive({
+  standalone: false,
   selector: '[tex]'
 })
 export class TexDirective {

@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Line2D, Point2D, ImmovableBall, ImmovableLine, ImmovableSegment, numberToPixels, pointToPixels, vectorToPixels, NumberVector2D, PhysicalObjectType, Ball, ISpaceTimeSnapshot, numberArrayToPixels } from '@epidemics/engine';
-import { ISnapshotObject } from '../../../../../engine/dist/physics/objects/snapshot-object';
+import { Line2D, Point2D, ImmovableBall, ImmovableLine, ImmovableSegment, numberToPixels, pointToPixels, vectorToPixels, NumberVector2D, PhysicalObjectType, Ball, ISpaceTimeSnapshot, numberArrayToPixels, ISnapshotObject } from '@epidemics/engine';
 import { mirrorX } from '../../utils/graphics';
 
 interface StyleConstants {
@@ -18,11 +17,6 @@ interface EpidemicsColors {
   immunized: string;
 }
 
-interface DrawingOptions {
-  fill: boolean;
-  options: FillElementOptions | StrokeElementOptions
-}
-
 interface StrokeElementOptions {
   strokeStyle: string;
   strokeWidth: number;
@@ -30,6 +24,11 @@ interface StrokeElementOptions {
 
 interface FillElementOptions {
   fillStyle: string;
+}
+
+interface DrawingOptions {
+  fill: boolean;
+  options: FillElementOptions | StrokeElementOptions;
 }
 
 @Injectable()
@@ -55,15 +54,19 @@ export class CanvasDrawingService {
     options: this.DEFAULT_FILL_ELEMENT_OPTIONS
   };
 
+  // Matches the chart legend and statistics table colors exactly
   private readonly DEFAULT_EPIDEMICS_COLORS: EpidemicsColors = {
-    normal: "#525252",
-    infected: "rgba(255, 251, 199, 1)",
-    contagious: "rgba(247, 207, 104, 1)",
-    dead: "rgba(247, 121, 104, 1)",
-    immunized: "rgba(215, 255, 168, 1)",
+    normal: "#4a9e4a",
+    infected: "#e8d030",
+    contagious: "#e8a030",
+    dead: "#e83030",
+    immunized: "#30a0e8",
   };
 
   private _context: CanvasRenderingContext2D;
+
+  /** Interaction radius in meters, shown as a reference circle in the scale overlay. */
+  interactionRadiusMeters: number | null = null;
 
   constructor() { }
 
@@ -87,8 +90,82 @@ export class CanvasDrawingService {
     this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
     this.drawObjects(snapshot);
+    this.drawScaleOverlay();
 
     done();
+  }
+
+  /** Paints background + scale overlay; used before the first replay frame. */
+  drawInitialFrame(): void {
+    if (!this._context) {
+      return;
+    }
+    this.context.fillStyle = this.STYLE_CONSTANTS.bgColor;
+    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.drawScaleOverlay();
+  }
+
+  /** Scale bar + interaction radius reference, drawn in screen space. */
+  private drawScaleOverlay(): void {
+    const ctx = this.context;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+
+    ctx.save();
+    ctx.font = "10px sans-serif";
+    ctx.lineWidth = 1;
+
+    // Scale bar (bottom-left): largest "nice" length fitting 25% of canvas width
+    const niceLengths = [1, 2, 5, 10, 20, 50];
+    const maxBarPx = w * 0.25;
+    let barMeters = niceLengths[0];
+    for (const length of niceLengths) {
+      if (numberToPixels(length) <= maxBarPx) {
+        barMeters = length;
+      }
+    }
+    const barPx = numberToPixels(barMeters);
+    const barX = 16;
+    const barY = h - 18;
+
+    ctx.strokeStyle = "#8888a0";
+    ctx.beginPath();
+    ctx.moveTo(barX, barY);
+    ctx.lineTo(barX + barPx, barY);
+    ctx.moveTo(barX, barY - 4);
+    ctx.lineTo(barX, barY + 4);
+    ctx.moveTo(barX + barPx, barY - 4);
+    ctx.lineTo(barX + barPx, barY + 4);
+    ctx.stroke();
+
+    ctx.fillStyle = "#8888a0";
+    ctx.textAlign = "left";
+    ctx.fillText(`${barMeters} m`, barX, barY - 8);
+
+    // Interaction radius reference (bottom-right): dashed circle + person-sized dot
+    if (this.interactionRadiusMeters) {
+      const rPx = numberToPixels(this.interactionRadiusMeters);
+      const cx = w - 24 - rPx;
+      const cy = h - 24 - rPx;
+
+      ctx.strokeStyle = "#7aa2f7";
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#4a9e4a";
+      ctx.beginPath();
+      ctx.arc(cx, cy, numberToPixels(0.05), 0, 2 * Math.PI);
+      ctx.fill();
+
+      ctx.fillStyle = "#8888a0";
+      ctx.textAlign = "right";
+      ctx.fillText(`r = ${this.interactionRadiusMeters.toFixed(1)} m`, cx - rPx - 8, cy + 3);
+    }
+
+    ctx.restore();
   }
 
   drawObjects(snapshot: ISpaceTimeSnapshot) {
@@ -306,18 +383,26 @@ export class CanvasDrawingService {
   }
 
   private drawVector(origin: NumberVector2D, vector: NumberVector2D, options: DrawingOptions = this.DEFAULT_DRAWING_OPTIONS): void {
-    const drawFunction = options.fill ? this.drawFill.bind(this) : this.drawStroke.bind(this);
-    drawFunction(() => {
+    const drawCb = () => {
       this.context?.moveTo(origin.value[0], origin.value[1]);
       const destination = origin.add(vector).value;
       this.context?.lineTo(destination[0], destination[1]);
-    }, options.options);
+    };
+    if (options.fill) {
+      this.drawFill(drawCb, options.options as FillElementOptions);
+    } else {
+      this.drawStroke(drawCb, options.options as StrokeElementOptions);
+    }
   }
 
   private drawCircle(origin: [number, number], radius: number, options: DrawingOptions = this.DEFAULT_DRAWING_OPTIONS): void {
-    const drawFunction = options.fill ? this.drawFill.bind(this) : this.drawStroke.bind(this);
-    drawFunction(() => {
+    const drawCb = () => {
       this.context?.arc(origin[0], origin[1], radius, 0, 2 * Math.PI);
-    }, options.options);
+    };
+    if (options.fill) {
+      this.drawFill(drawCb, options.options as FillElementOptions);
+    } else {
+      this.drawStroke(drawCb, options.options as StrokeElementOptions);
+    }
   }
 }

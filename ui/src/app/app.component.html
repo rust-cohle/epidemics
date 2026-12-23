@@ -1,25 +1,13 @@
-<mat-toolbar class="app-header">Epidemics</mat-toolbar>
+<header class="app-header">
+  <span class="app-logo">Epidemics</span>
+  <nav class="app-nav">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Home</a>
+    <a routerLink="/simulation" routerLinkActive="active">Simulation</a>
+    <a routerLink="/mathematics" routerLinkActive="active">Mathematics</a>
+    <a routerLink="/2d-canvas" routerLinkActive="active">2D Canvas</a>
+  </nav>
+</header>
 
-<mat-sidenav-container class="app-container">
-  <mat-sidenav #sidenav mode="side" opened class="app-sidenav">
-    <mat-nav-list>
-      <a mat-list-item routerLink="/" router>Home</a>
-      <a mat-list-item routerLink="/simulation" router>Simulation</a>
-      <a mat-list-item routerLink="/mathematics" router>Mathematics</a>
-      <a mat-list-item routerLink="/2d-canvas" router>2D Canvas</a>
-    </mat-nav-list>
-  </mat-sidenav>
-
-  <mat-sidenav-content>
-    <div class="p-3 h-100">
-      <router-outlet></router-outlet>
-    </div>
-  </mat-sidenav-content>
-</mat-sidenav-container>
-
-<mat-toolbar class="app-footer">
-  <div class="flex-fill"></div>
-    <div>
-      Rust Cohle.
-    </div>
-</mat-toolbar>
+<main class="app-main">
+  <router-outlet></router-outlet>
+</main>

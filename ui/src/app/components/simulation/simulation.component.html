@@ -1,41 +1,201 @@
-<div class="container">
-    <div class="row">
-        <div class="d-flex justify-content-between w-100 pb-1">
-            <div class="d-flex justify-content-between w-100">
-                <p>Basic simulation of an epidemics</p>
-            </div>
+<div class="simulation-container">
+  <div class="sim-header">
+    <h5>Epidemics Simulation</h5>
+    <small>Configure parameters and run a precomputed simulation</small>
+  </div>
+
+  <div class="sim-layout">
+    <!-- Left panel: Presets + Parameters -->
+    <div class="sim-sidebar">
+      <div class="card">
+        <div class="card-header">Presets</div>
+        <div class="card-body">
+          <div class="preset-row">
+            <button *ngFor="let preset of presets" class="btn-preset" (click)="applyPreset(preset)">
+              {{ preset.name }}
+            </button>
+          </div>
         </div>
-    </div>
-    <div class="row mb-3">
-        <div class="container-fluid">
-            <div class="row">
-                <div class="col d-flex flex-column">
-                    Actions
-                </div>
-                <div class="col d-flex justify-content-end">
-                    <div class="d-flex flex-column align-items-end">
-                        <div class="d-flex">
-                            <button class="btn btn-sm btn-primary mr-2" (click)="toggleAnimation()">
-                                {{ runner?.animationPlaying ? 'Pause' : 'Resume' }}
-                            </button>
-                            <button class="btn btn-sm btn-warning" (click)="simulate()">Simulate</button>
-                        </div>
-                    </div>
-                </div>
+      </div>
+
+      <div class="card">
+        <mat-tab-group animationDuration="0ms">
+          <mat-tab label="People">
+            <div class="tab-body">
+              <div class="param-group">
+                <label>Persons <strong>{{ numberOfPersons }}</strong></label>
+                <mat-slider min="1" max="500" step="1">
+                  <input matSliderThumb [value]="numberOfPersons" (valueChange)="onPersonsChange($event)">
+                </mat-slider>
+              </div>
+
+              <div class="param-group">
+                <label>Initial contagious <strong>{{ initialContagiousCount }}</strong></label>
+                <mat-slider min="1" [max]="numberOfPersons" step="1">
+                  <input matSliderThumb [value]="initialContagiousCount" (valueChange)="initialContagiousCount = $event">
+                </mat-slider>
+              </div>
             </div>
+          </mat-tab>
+
+          <mat-tab label="Disease">
+            <div class="tab-body">
+              <div class="param-group">
+                <label>Transmission (%/day) <strong>{{ transmissionPercent }}</strong></label>
+                <mat-slider min="0" max="100" step="5">
+                  <input matSliderThumb [value]="transmissionPercent" (valueChange)="transmissionPercent = $event">
+                </mat-slider>
+              </div>
+
+              <div class="param-group">
+                <label>Interaction radius (m) <strong>{{ interactionRadiusMeters | number:'1.1-1' }}</strong></label>
+                <mat-slider min="0.1" max="2" step="0.1">
+                  <input matSliderThumb [value]="interactionRadiusMeters" (valueChange)="onInteractionRadiusChange($event)">
+                </mat-slider>
+              </div>
+
+              <div class="param-group">
+                <label>Incubation (days) <strong>{{ incubationDays }}</strong></label>
+                <mat-slider min="1" max="60" step="1">
+                  <input matSliderThumb [value]="incubationDays" (valueChange)="incubationDays = $event">
+                </mat-slider>
+              </div>
+
+              <div class="param-group">
+                <label>Recovery (days) <strong>{{ recoveryDays }}</strong></label>
+                <mat-slider min="1" max="60" step="1">
+                  <input matSliderThumb [value]="recoveryDays" (valueChange)="recoveryDays = $event">
+                </mat-slider>
+              </div>
+
+              <div class="param-group">
+                <label>Mortality (%) <strong>{{ mortalityPercent }}</strong></label>
+                <mat-slider min="0" max="100" step="1">
+                  <input matSliderThumb [value]="mortalityPercent" (valueChange)="mortalityPercent = $event">
+                </mat-slider>
+              </div>
+            </div>
+          </mat-tab>
+
+          <mat-tab label="Sim">
+            <div class="tab-body">
+              <div class="param-group">
+                <label>Sim duration (days) <strong>{{ durationDays }}</strong></label>
+                <mat-slider min="10" max="180" step="5">
+                  <input matSliderThumb [value]="durationDays" (valueChange)="durationDays = $event">
+                </mat-slider>
+              </div>
+
+              <div class="param-group">
+                <label>Speed (days/s) <strong>{{ playbackSpeed | number:'1.0-1' }}×</strong></label>
+                <mat-slider min="0.5" max="20" step="0.5">
+                  <input matSliderThumb [value]="playbackSpeed" (valueChange)="setPlaybackSpeed($event)">
+                </mat-slider>
+              </div>
+
+              <div class="runtime-hint">
+                Runtime ≈ <strong>{{ runtimeSeconds | number:'1.0-0' }} s</strong> real time
+              </div>
+
+              <div class="param-group">
+                <label>FPS (frames/day) <strong>{{ fps }}</strong></label>
+                <mat-slider min="5" max="60" step="5">
+                  <input matSliderThumb [value]="fps" (valueChange)="fps = $event">
+                </mat-slider>
+              </div>
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+
+        <div class="sim-actions-body">
+          <div class="sim-actions">
+            <button class="btn btn-primary btn-sm" (click)="simulate()" [disabled]="isComputing || isDownloading">
+              {{ isComputing ? 'Computing...' : 'Simulate' }}
+            </button>
+          </div>
         </div>
+      </div>
     </div>
-    <div class="row mb-3 d-flex flex-column align-items-center" *ngIf="isComputing">
-        <mat-progress-bar mode="determinate" [value]="computationProgress.progression.percent"></mat-progress-bar>
-        <div class="text-muted text-sm mt-1">Computing...</div>
-    </div>
-    <div class="row mb-3 d-flex flex-column align-items-center" *ngIf="isDownloading">
+
+    <!-- Right panel: Visualization -->
+    <div class="sim-main">
+      <!-- Progress -->
+      <div class="sim-progress error" *ngIf="errorMessage">
+        <div class="progress-label">
+          <span style="color: #e83030;">Error: {{ errorMessage }}</span>
+        </div>
+      </div>
+
+      <div class="sim-progress" *ngIf="isComputing && computationProgress">
+        <div class="progress-label">
+          <span>Computing... {{ computationProgress.progression?.percent }}%</span>
+          <span *ngIf="computationProgress.progression?.etaInMs">
+            ETA: {{ (computationProgress.progression.etaInMs / 1000) | number:'1.0-0' }}s
+          </span>
+        </div>
+        <mat-progress-bar mode="determinate" [value]="computationProgress.progression?.percent"></mat-progress-bar>
+        <small *ngIf="computationProgress.frames">
+          Frame {{ computationProgress.frames.computed }} / {{ computationProgress.frames.total }}
+        </small>
+      </div>
+
+      <div class="sim-progress" *ngIf="isDownloading">
+        <div class="progress-label">
+          <span>Downloading... {{ downloadProgress | number:'1.0-0' }}%</span>
+        </div>
         <mat-progress-bar mode="determinate" [value]="downloadProgress"></mat-progress-bar>
-        <div class="text-muted text-sm mt-1">Downloading...</div>
-    </div>
-    <div #canvasParent id="canvas-parent" class="row">
-        <div class="d-flex justify-content-center w-100">
-            <canvas #canvas2D id="canvas-2d" width="1000" height="500"></canvas>
+      </div>
+
+      <!-- Main canvas -->
+      <div class="card sim-canvas-card">
+        <div #canvasParent class="sim-canvas-wrapper">
+          <canvas #canvas2D width="800" height="400"></canvas>
         </div>
+        <div class="player-bar">
+          <button class="btn btn-outline-secondary btn-sm player-toggle" (click)="toggleAnimation()" [disabled]="!hasRecord || isComputing || isDownloading">
+            {{ animationPlaying() ? 'Pause' : 'Resume' }}
+          </button>
+          <input #seekBar type="range" class="seek-bar" min="0" [max]="maxFrame" value="0" [disabled]="!hasRecord"
+                 (input)="onSeek($event)" (change)="seeking = false" (pointerdown)="seeking = true">
+          <span class="day-counter">Day {{ hasRecord ? currentDay() : '–' }} / {{ hasRecord ? recordDurationDays : '–' }}</span>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="card sim-chart-card">
+        <div class="card-header">Epidemics Progression</div>
+        <canvas #chartCanvas width="800" height="160"></canvas>
+      </div>
+
+      <!-- Statistics table -->
+      <div class="card sim-stats-card">
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th><span class="stat-dot dot-normal"></span>Normal</th>
+              <th><span class="stat-dot dot-contagious"></span>Contagious</th>
+              <th><span class="stat-dot dot-infected"></span>Infected</th>
+              <th><span class="stat-dot dot-immunized"></span>Immunized</th>
+              <th><span class="stat-dot dot-dead"></span>Dead</th>
+              <th>Total</th>
+              <th *ngIf="peakContagious() > 0">Peak contagious</th>
+              <th *ngIf="currentCounts().total > 0">Infection rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ currentCounts().normal }}</td>
+              <td>{{ currentCounts().contagious }}</td>
+              <td>{{ currentCounts().infected }}</td>
+              <td>{{ currentCounts().immunized }}</td>
+              <td>{{ currentCounts().dead }}</td>
+              <td><strong>{{ currentCounts().total }}</strong></td>
+              <td *ngIf="peakContagious() > 0">{{ peakContagious() }} <small>(f{{ peakContagiousFrame() }})</small></td>
+              <td *ngIf="currentCounts().total > 0">{{ ((currentCounts().contagious + currentCounts().infected + currentCounts().dead + currentCounts().immunized) / currentCounts().total) | percent:'1.1-1' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
+  </div>
 </div>
