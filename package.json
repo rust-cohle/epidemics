@@ -1,16 +1,34 @@
 {
   "name": "epidemics",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Epidemics simulation — monorepo with engine, server, and ui",
+  "workspaces": [
+    "engine",
+    "server",
+    "ui"
+  ],
   "scripts": {
-    "server:build": "cd server && npm run build",
-    "server:start": "cd server && npm run start",
-    "ui:serve": "cd ui && ng serve"
+    "build": "npm run build --workspace=@epidemics/engine && npm run build --workspace=@epidemics/server && npm run build --workspace=@epidemics/ui",
+    "build:engine": "npm run build --workspace=@epidemics/engine",
+    "build:server": "npm run build --workspace=@epidemics/server",
+    "build:ui": "npm run build --workspace=@epidemics/ui",
+    "server:start": "npm run start --workspace=@epidemics/server",
+    "server:dev": "npm run build:engine && npm run build:server && npm run start:dev --workspace=@epidemics/server",
+    "dev": "npm run server:dev",
+    "ui:serve": "npm run start --workspace=@epidemics/ui",
+    "ui:test": "npm run test --workspace=@epidemics/ui",
+    "docker:up": "docker-compose up --build",
+    "docker:down": "docker-compose down",
+    "test": "npm run test --workspace=@epidemics/engine && npm run test --workspace=@epidemics/server && npm run test --workspace=@epidemics/ui",
+    "lint": "npm run lint --workspace=@epidemics/engine && npm run lint --workspace=@epidemics/server && npm run lint --workspace=@epidemics/ui",
+    "clean": "rm -rf engine/dist server/dist ui/dist node_modules engine/node_modules server/node_modules ui/node_modules"
   },
-  "author": "",
-  "license": "ISC",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
   "devDependencies": {
-    "lerna": "^4.0.0"
+    "typescript": "~6.0.3"
   }
 }

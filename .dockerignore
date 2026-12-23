@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.git
+**/*.tar
+**/*.log
+.DS_Store
+server/resources/storage/*
+!server/resources/storage/.gitkeep
+ui/dist
+ui/out-tsc
+engine/dist

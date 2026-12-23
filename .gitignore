@@ -1,6 +1,11 @@
 **/dist/
 **/node_modules
+**/.angular/
 **/*.tar
 server/resources/storage/**/*
 server/python/env
+server/python/.venv/
+server/python/__pycache__/
 !server/resources/storage/.gitkeep
+*.log
+.DS_Store

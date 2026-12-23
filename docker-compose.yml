@@ -1,0 +1,30 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "3333:3333"
+      - "3334:3334"
+    environment:
+      - NODE_ENV=production
+      - SOCKET_PORT=3333
+      - API_PORT=3334
+      - PY_SCRIPTS_ROOT=/app/server/python
+      - STORAGE_LOCATION=/app/server/resources/storage
+    volumes:
+      - server-storage:/app/server/resources/storage
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  server-storage:
