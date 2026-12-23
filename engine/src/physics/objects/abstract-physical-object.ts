@@ -45,6 +45,17 @@ export type PhysicalObjectEpidemics = {
     timeSinceStateChange: number;
     /** Position frozen at death; dead persons stop moving (engine-internal, not serialized). */
     deathPosition?: [number, number];
+    /** Metapopulation zone membership (engine-internal, not serialized).
+     *  Flat fields only: clonePhysicalState shallow-clones this object. */
+    homeZone?: number;
+    currentZone?: number;
+    travelPhase?: "outbound" | "staying" | "return";
+    travelTargetZone?: number;
+    /** Waypoint of the ongoing trip, in meters. */
+    travelWaypointX?: number;
+    travelWaypointY?: number;
+    /** Ticks remaining in the "staying" phase. */
+    travelTimer?: number;
 }
 
 export type PhysicalObjectState = PhysicalObjectDynamics &

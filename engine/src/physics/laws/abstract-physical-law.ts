@@ -7,7 +7,9 @@ export enum PhysicalLawType {
     Light,
     Collision1D,
     Rebound2D,
-    Epidemics
+    Epidemics,
+    ZoneConfinement,
+    Travel
 }
 
 export interface AbstractPhysicalLawConfig {

@@ -64,6 +64,12 @@ export class SimulationComponent implements OnInit, AfterViewInit, OnDestroy {
   fps: number = 20; // frames per simulated day
   playbackSpeed: number = 10; // simulated days per real second
 
+  // --- Metapopulation zones ("islands") ---
+  zoneCols: number = 2;
+  zoneRows: number = 2;
+  travelPercentPerDay: number = 1; // % chance per simulated day that a person travels
+  travelStayDays: number = 3; // average visit duration abroad, in days
+
   // --- Virus presets: approximate real-world values in days, with transmission
   // (% per simulated day of contact) tuned headlessly so each epidemic unfolds
   // across its duration. This toy world mixes fast, so %/day runs high.
@@ -137,6 +143,8 @@ export class SimulationComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.initialize();
     this.drawing.interactionRadiusMeters = this.interactionRadiusMeters;
+    this.drawing.zoneCols = this.zoneCols;
+    this.drawing.zoneRows = this.zoneRows;
     this.drawing.drawInitialFrame();
     this.clearChart();
   }
@@ -168,10 +176,20 @@ export class SimulationComponent implements OnInit, AfterViewInit, OnDestroy {
       incubationIterations: Math.max(1, Math.round(this.incubationDays * this.fps)),
       recoveryIterations: Math.max(1, Math.round(this.recoveryDays * this.fps)),
       mortalityProbability: this.mortalityPercent / 100,
+      zoneCols: this.zoneCols,
+      zoneRows: this.zoneRows,
+      // Travel is a per-simulated-day rate; the engine rolls per frame (same
+      // conversion as transmission). No travel when the grid is a single zone.
+      travelProbability: this.hasMultipleZones
+        ? 1 - Math.pow(1 - this.travelPercentPerDay / 100, 1 / this.fps)
+        : 0,
+      travelStayIterations: Math.max(1, Math.round(this.travelStayDays * this.fps)),
     } as EpidemicsWorldConfig);
 
     this.animationPlaying.set(false);
     this.drawing.interactionRadiusMeters = this.interactionRadiusMeters;
+    this.drawing.zoneCols = this.zoneCols;
+    this.drawing.zoneRows = this.zoneRows;
     this.remoteRunner.playbackSpeed = this.playbackSpeed;
     this.remoteRunner.startAnimation({
       fps: this.fps,
@@ -224,6 +242,20 @@ export class SimulationComponent implements OnInit, AfterViewInit, OnDestroy {
   onPersonsChange(value: number): void {
     this.numberOfPersons = value;
     this.initialContagiousCount = Math.min(Math.max(1, this.initialContagiousCount), value);
+  }
+
+  get hasMultipleZones(): boolean {
+    return this.zoneCols * this.zoneRows > 1;
+  }
+
+  onZonesChange(): void {
+    // Zone boundaries reflect the sliders only until a record exists; during
+    // replay they stay as simulated (same pattern as the interaction radius).
+    if (!this.hasRecord) {
+      this.drawing.zoneCols = this.zoneCols;
+      this.drawing.zoneRows = this.zoneRows;
+      this.drawing.drawInitialFrame();
+    }
   }
 
   setPlaybackSpeed(value: number): void {

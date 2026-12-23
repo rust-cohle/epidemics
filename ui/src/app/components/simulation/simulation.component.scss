@@ -90,6 +90,10 @@
   margin: 0 10px;
 }
 
+.param-group.param-disabled {
+  opacity: 0.4;
+}
+
 .param-divider {
   height: 1px;
   background: #2a2a3e;

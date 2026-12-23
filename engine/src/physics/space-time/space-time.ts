@@ -113,6 +113,7 @@ export class SpaceTimeTwoDimensions implements ISpaceTime {
                 line: (object as ImmovableLine).line, // TODO: find better way to classify objects with/without radius
                 bounds: (object as ImmovableSegment).bounds, // TODO: find better way to classify objects with/without radius
                 isLightSource: (object as ImmovableBall).isLightSource,
+                lightMagnitude: (object as ImmovableBall).lightMagnitude,
             }))
         };
     }

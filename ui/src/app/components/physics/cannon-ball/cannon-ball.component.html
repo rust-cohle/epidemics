@@ -1,0 +1,136 @@
+<div class="demo-layout">
+  <!-- Left panel: parameters -->
+  <div class="demo-sidebar">
+    <div class="card">
+      <mat-tab-group animationDuration="0ms">
+        <mat-tab label="Balls">
+          <div class="tab-body">
+            <div class="param-group">
+              <label>Count <app-number-field [value]="numberOfBalls" [min]="1" [max]="200" (valueChange)="numberOfBalls = $event"></app-number-field></label>
+              <mat-slider min="1" max="200" step="1">
+                <input matSliderThumb [value]="numberOfBalls" (valueChange)="numberOfBalls = $event">
+              </mat-slider>
+            </div>
+
+            <div class="param-group">
+              <label>Radius (px) <app-number-field [value]="ballRadiusPx" [min]="2" [max]="30" (valueChange)="ballRadiusPx = $event"></app-number-field></label>
+              <mat-slider min="2" max="30" step="1">
+                <input matSliderThumb [value]="ballRadiusPx" (valueChange)="ballRadiusPx = $event">
+              </mat-slider>
+            </div>
+
+            <div class="param-group">
+              <label>Initial speed <app-number-field [value]="initialSpeed" [min]="0" [max]="30" (valueChange)="initialSpeed = $event"></app-number-field></label>
+              <mat-slider min="0" max="30" step="1">
+                <input matSliderThumb [value]="initialSpeed" (valueChange)="initialSpeed = $event">
+              </mat-slider>
+            </div>
+
+            <div class="param-group">
+              <label>Spawn pattern</label>
+              <mat-radio-group class="radio-group-vertical" [value]="spawnPattern" (change)="spawnPattern = $event.value">
+                <mat-radio-button value="point">Point (cannon)</mat-radio-button>
+                <mat-radio-button value="spread">Spread (top)</mat-radio-button>
+              </mat-radio-group>
+            </div>
+          </div>
+        </mat-tab>
+
+        <mat-tab label="World">
+          <div class="tab-body">
+            <div class="param-group">
+              <label>Gravity <app-number-field [value]="gravity" [min]="0" [max]="50" (valueChange)="onGravityChange($event)"></app-number-field></label>
+              <mat-slider min="0" max="50" step="0.5">
+                <input matSliderThumb [value]="gravity" (valueChange)="onGravityChange($event)">
+              </mat-slider>
+            </div>
+
+            <div class="param-group">
+              <label>Elasticity X <app-number-field [value]="elasticityX" [min]="0" [max]="1" (valueChange)="onElasticityXChange($event)"></app-number-field></label>
+              <mat-slider min="0" max="1" step="0.05">
+                <input matSliderThumb [value]="elasticityX" (valueChange)="onElasticityXChange($event)">
+              </mat-slider>
+            </div>
+
+            <div class="param-group">
+              <label>Elasticity Y <app-number-field [value]="elasticityY" [min]="0" [max]="1" (valueChange)="onElasticityYChange($event)"></app-number-field></label>
+              <mat-slider min="0" max="1" step="0.05">
+                <input matSliderThumb [value]="elasticityY" (valueChange)="onElasticityYChange($event)">
+              </mat-slider>
+            </div>
+
+            <div class="param-group">
+              <label>Obstacles <app-number-field [value]="numberOfObstacles" [min]="0" [max]="10" (valueChange)="numberOfObstacles = $event"></app-number-field></label>
+              <mat-slider min="0" max="10" step="1">
+                <input matSliderThumb [value]="numberOfObstacles" (valueChange)="numberOfObstacles = $event">
+              </mat-slider>
+            </div>
+          </div>
+        </mat-tab>
+
+        <mat-tab label="Lights">
+          <div class="tab-body">
+            <div class="param-group">
+              <label>Count <app-number-field [value]="numberOfLights" [min]="0" [max]="10" (valueChange)="numberOfLights = $event"></app-number-field></label>
+              <mat-slider min="0" max="10" step="1">
+                <input matSliderThumb [value]="numberOfLights" (valueChange)="numberOfLights = $event">
+              </mat-slider>
+            </div>
+
+            <div class="param-group" [class.param-disabled]="numberOfLights === 0">
+              <label>Radius (px) <app-number-field [value]="lightRadiusPx" [min]="2" [max]="20" [disabled]="numberOfLights === 0" (valueChange)="lightRadiusPx = $event"></app-number-field></label>
+              <mat-slider min="2" max="20" step="1" [disabled]="numberOfLights === 0">
+                <input matSliderThumb [value]="lightRadiusPx" (valueChange)="lightRadiusPx = $event">
+              </mat-slider>
+            </div>
+
+            <div class="param-group" [class.param-disabled]="numberOfLights === 0">
+              <label>Intensity min <app-number-field [value]="lightIntensityMin" [min]="0" [max]="3" [disabled]="numberOfLights === 0" (valueChange)="lightIntensityMin = $event"></app-number-field></label>
+              <mat-slider min="0" max="3" step="0.1" [disabled]="numberOfLights === 0">
+                <input matSliderThumb [value]="lightIntensityMin" (valueChange)="lightIntensityMin = $event">
+              </mat-slider>
+            </div>
+
+            <div class="param-group" [class.param-disabled]="numberOfLights === 0">
+              <label>Intensity max <app-number-field [value]="lightIntensityMax" [min]="0" [max]="3" [disabled]="numberOfLights === 0" (valueChange)="lightIntensityMax = $event"></app-number-field></label>
+              <mat-slider min="0" max="3" step="0.1" [disabled]="numberOfLights === 0">
+                <input matSliderThumb [value]="lightIntensityMax" (valueChange)="lightIntensityMax = $event">
+              </mat-slider>
+            </div>
+
+            <div class="param-group" [class.param-disabled]="numberOfLights === 0">
+              <label>Shadows</label>
+              <mat-radio-group class="radio-group-vertical" [value]="lightShadows" [disabled]="numberOfLights === 0" (change)="lightShadows = $event.value">
+                <mat-radio-button [value]="true">On (blocked by obstacles)</mat-radio-button>
+                <mat-radio-button [value]="false">Off</mat-radio-button>
+              </mat-radio-group>
+            </div>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+
+      <div class="demo-actions-body">
+        <mat-radio-group [formControl]="runnerType" class="runner-radios" aria-label="Select a runner">
+          <mat-radio-button value="live" class="me-2">Live</mat-radio-button>
+          <mat-radio-button value="precompute">Precompute</mat-radio-button>
+        </mat-radio-group>
+        <div class="demo-actions">
+          <button class="btn btn-sm btn-primary" (click)="toggleAnimation()">
+            {{ runner?.animationPlaying ? 'Pause' : 'Resume' }}
+          </button>
+          <button class="btn btn-sm btn-warning" (click)="startAnimation()">Restart</button>
+        </div>
+        <div class="runtime-hint">
+          Params apply on <strong>Restart</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel: canvas -->
+  <div class="demo-main">
+    <div #canvasParent class="demo-canvas-wrapper">
+      <canvas #canvas2D id="canvas-2d" width="1000" height="500"></canvas>
+    </div>
+  </div>
+</div>

@@ -1,19 +1,21 @@
+<div class="mathematics-container">
 <app-page-title [title]="'Mathematics'"></app-page-title>
 
-<mat-tab-group id="mathematics-tabs">
+<mat-tab-group id="mathematics-tabs" mat-stretch-tabs="false">
     <mat-tab label="Matrix">
-        <ng-container [ngTemplateOutlet]="matrix"></ng-container>
+        <div class="math-tab-body"><ng-container [ngTemplateOutlet]="matrix"></ng-container></div>
     </mat-tab>
     <mat-tab label="Collisions">
-        <ng-container [ngTemplateOutlet]="collisions"></ng-container>
+        <div class="math-tab-body"><ng-container [ngTemplateOutlet]="collisions"></ng-container></div>
     </mat-tab>
     <mat-tab label="Rotations">
-        <ng-container [ngTemplateOutlet]="rotations"></ng-container>
+        <div class="math-tab-body"><ng-container [ngTemplateOutlet]="rotations"></ng-container></div>
     </mat-tab>
     <mat-tab label="Geometry">
-        <ng-container [ngTemplateOutlet]="geometry"></ng-container>
+        <div class="math-tab-body"><ng-container [ngTemplateOutlet]="geometry"></ng-container></div>
     </mat-tab>
 </mat-tab-group>
+</div>
 
 <ng-template #matrix>
     <div [tex]="matrix1"></div>

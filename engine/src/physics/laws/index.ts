@@ -5,4 +5,7 @@ export * from './gravity-law';
 export * from './light-law';
 export * from './line-rebound-law';
 export * from './segment-rebound-law';
+export * from './travel-law';
 export * from './utils';
+export * from './zone-confinement-law';
+export * from './zones';

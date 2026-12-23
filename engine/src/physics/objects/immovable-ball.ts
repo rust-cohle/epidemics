@@ -8,13 +8,16 @@ export interface ImmovableBallConfig {
     id: string;
     position: Point2D,
     radius: number,
-    isLightSource?: boolean
+    isLightSource?: boolean,
+    /** Light intensity magnitude; only meaningful when isLightSource is set. */
+    lightMagnitude?: number
 }
 
 export class ImmovableBall extends AbstractPhysicalObject {
     readonly type: PhysicalObjectType = PhysicalObjectType.ImmovableBall;
 
     private _isLightSource: boolean = false;
+    private _lightMagnitude: number = 1;
 
     constructor(config: ImmovableBallConfig) {
         super({
@@ -36,10 +39,15 @@ export class ImmovableBall extends AbstractPhysicalObject {
         });
 
         this._isLightSource = !!config.isLightSource;
+        this._lightMagnitude = config.lightMagnitude ?? 1;
     }
 
     get isLightSource(): boolean {
         return this._isLightSource;
+    }
+
+    get lightMagnitude(): number {
+        return this._lightMagnitude;
     }
 
     clone(): ImmovableBall {
@@ -47,7 +55,8 @@ export class ImmovableBall extends AbstractPhysicalObject {
             id: this.id,
             position: new Point2D(this.position.value),
             radius: this.radius,
-            isLightSource: this.isLightSource
+            isLightSource: this.isLightSource,
+            lightMagnitude: this.lightMagnitude
         });
     }
 }

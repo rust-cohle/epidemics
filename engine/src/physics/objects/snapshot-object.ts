@@ -19,4 +19,6 @@ export interface ISnapshotObject {
     line?: Line2D;
     bounds?: [Point2D, Point2D];
     isLightSource?: boolean;
+    /** Light intensity magnitude; only set on light source objects. */
+    lightMagnitude?: number;
 }

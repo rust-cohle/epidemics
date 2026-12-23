@@ -152,7 +152,10 @@ export class EpidemicsLaw extends AbstractPhysicalLaw {
      * Helper to transition a person's epidemics state, tracking previous state and resetting timer.
      */
     private transitionState(person: Person, newState: PersonEpidemicsState): void {
+        // Spread the existing epidemics object so engine-internal fields
+        // (deathPosition, zone membership, travel state) survive transitions.
         person.epidemics = {
+            ...person.epidemics,
             previousEpidemicsState: person.epidemicsState,
             epidemicsState: newState,
             timeSinceStateChange: 0,

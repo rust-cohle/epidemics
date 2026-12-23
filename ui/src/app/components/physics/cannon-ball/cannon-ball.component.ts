@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormControl } from '@angular/forms';
-import { CannonBallWorldConfig, EARTH_GRAVITY, generateCannonBallWorld, Point2D } from '@epidemics/engine';
+import { CannonBallWorldConfig, EARTH_GRAVITY, generateCannonBallWorld } from '@epidemics/engine';
 import { CanvasDrawingService } from '../../../services/drawing/canvas-drawing.service';
 import { LiveRunnerService } from '../../../services/runner/live-runner.service';
 import { SyncReplayRunnerService } from '../../../services/runner/sync-replay-runner.service';
@@ -25,10 +25,20 @@ export class CannonBallComponent implements OnInit, AfterViewInit {
   // Runner config
   runnerType = new FormControl('live');
 
-  // World config
+  // World config — params apply on Restart (the world is regenerated then)
+  numberOfBalls = 50;
+  ballRadiusPx = 10;
+  initialSpeed = 12;
+  spawnPattern: 'point' | 'spread' = 'point';
   gravity = EARTH_GRAVITY;
   elasticityX = 0.75;
   elasticityY = 0.75;
+  numberOfObstacles = 3;
+  numberOfLights = 1;
+  lightRadiusPx = 5;
+  lightIntensityMin = 0.5;
+  lightIntensityMax = 1.5;
+  lightShadows = true;
 
   constructor(private drawing: CanvasDrawingService,
     private replayRunner: SyncReplayRunnerService,
@@ -89,10 +99,21 @@ export class CannonBallComponent implements OnInit, AfterViewInit {
     return {
       width: this.drawing.canvas.width,
       height: this.drawing.canvas.height,
-      numberOfPersons: 50,
+      numberOfPersons: this.numberOfBalls,
       gravity: this.gravity,
       elasticity: [this.elasticityX, this.elasticityY] as [number, number],
-      moon: {position: new Point2D([5, 7])}
+      ballRadiusPx: this.ballRadiusPx,
+      initialSpeed: this.initialSpeed,
+      spawnPattern: this.spawnPattern,
+      numberOfObstacles: this.numberOfObstacles,
+      numberOfLights: this.numberOfLights,
+      lightRadiusPx: this.lightRadiusPx,
+      // Sorted so the range stays valid whatever order the sliders were moved
+      lightIntensityRange: [
+        Math.min(this.lightIntensityMin, this.lightIntensityMax),
+        Math.max(this.lightIntensityMin, this.lightIntensityMax),
+      ] as [number, number],
+      lightShadows: this.lightShadows,
     };
   }
 

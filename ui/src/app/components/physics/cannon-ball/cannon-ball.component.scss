@@ -1,0 +1,113 @@
+/* Layout: sidebar + canvas, mirroring the epidemics simulation page */
+.demo-layout {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.demo-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.demo-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.demo-canvas-wrapper {
+  max-width: 100%;
+}
+
+/* Cards (same style as the epidemics sidebar) */
+.card {
+  background: #1e1e2e;
+  border: 1px solid #2a2a3e;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* Parameter groups */
+.param-group {
+  margin-bottom: 6px;
+}
+
+.param-group label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #8888a0;
+  margin-bottom: 0;
+}
+
+.param-group mat-slider {
+  /* Inset so the 16px thumb is not clipped at min/max values */
+  width: calc(100% - 20px);
+  margin: 0 10px;
+}
+
+.param-group.param-disabled {
+  opacity: 0.4;
+}
+
+/* Parameter tabs */
+.tab-body {
+  padding: 10px;
+}
+
+/* Radio groups */
+.radio-group-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.runner-radios {
+  display: block;
+  margin-bottom: 8px;
+}
+
+mat-radio-button {
+  font-size: 12px;
+}
+
+/* Actions */
+.demo-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.demo-actions .btn {
+  flex: 1;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.demo-actions-body {
+  padding: 8px 10px;
+  border-top: 1px solid #2a2a3e;
+}
+
+.runtime-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #6a6a7e;
+}
+
+.runtime-hint strong {
+  color: #a0a0b8;
+}
+
+#canvas-2d {
+  border: 1px solid #2a2a3e;
+  background-color: #10192b;
+  max-width: 100%;
+  height: auto;
+}

@@ -1,3 +1,4 @@
+import { distanceFromLine } from "./distance";
 import { Line2D } from "./line";
 import { Point2D } from "./point";
 import { NumberVector2D } from "./vector";
@@ -42,13 +43,16 @@ export class Segment2D extends Line2D {
      * 
      */
     isInside(point: Point2D): boolean {
-        const v1 = NumberVector2D.fromPoints(point, this.bound1);
-        const v2 = NumberVector2D.fromPoints(point, this.bound2);
-
-        // The 3 points are not aligned!
-        if (v1.cross(v2) !== 0) {
+        // Alignment is checked against the segment's line with a tolerance:
+        // points coming from Line2D.project are collinear only up to
+        // floating-point noise (~1e-15), so an exact zero cross product
+        // almost never holds and rebounds would never fire.
+        if (distanceFromLine(point, this) > 1e-9) {
             return false;
         }
+
+        const v1 = NumberVector2D.fromPoints(point, this.bound1);
+        const v2 = NumberVector2D.fromPoints(point, this.bound2);
 
         return v1.dot(v2) <= 0;
     }

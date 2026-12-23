@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
-import { CanvasTwoDComponent } from './components/canvas-two-d/canvas-two-d.component';
+import { PhysicsComponent } from './components/physics/physics.component';
 import { MathematicsComponent } from './components/mathematics/mathematics.component';
 import { NotFoundComponent } from './components/not-found/not-found.component';
 import { SimulationComponent } from './components/simulation/simulation.component';
@@ -10,7 +10,7 @@ const routes: Routes = [
   { path: 'welcome', component: WelcomeComponent },
   { path: 'simulation', component: SimulationComponent },
   { path: 'mathematics', component: MathematicsComponent },
-  { path: '2d-canvas', component: CanvasTwoDComponent },
+  { path: 'physics', component: PhysicsComponent },
   { path: '', redirectTo: '/welcome', pathMatch: 'full' },
   { path: '**', component: NotFoundComponent }
 ];

@@ -17,7 +17,7 @@
     "build": "tsc",
     "watch": "tsc --watch --preserveWatchOutput",
     "clean": "rm -rf dist/",
-    "test": "echo \"No tests yet\" && exit 0",
+    "test": "npm run build && node --test test/",
     "lint": "tsc --noEmit"
   },
   "author": "",

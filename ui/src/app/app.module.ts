@@ -8,11 +8,12 @@ import { environment } from '../environments/environment';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
-import { CannonBallComponent } from './components/canvas-two-d/cannon-ball/cannon-ball.component';
-import { CanvasTwoDComponent } from './components/canvas-two-d/canvas-two-d.component';
-import { CollisionOneDComponent } from './components/canvas-two-d/collision-one-d/collision-one-d.component';
+import { CannonBallComponent } from './components/physics/cannon-ball/cannon-ball.component';
+import { CollisionOneDComponent } from './components/physics/collision-one-d/collision-one-d.component';
+import { PhysicsComponent } from './components/physics/physics.component';
 import { MathematicsComponent } from './components/mathematics/mathematics.component';
 import { NotFoundComponent } from './components/not-found/not-found.component';
+import { NumberFieldComponent } from './components/number-field/number-field.component';
 import { PageTitleComponent } from './components/page-title/page-title.component';
 import { SimulationComponent } from './components/simulation/simulation.component';
 import { TexDirective } from './directives/tex.directive';
@@ -29,9 +30,10 @@ import { WelcomeComponent } from './welcome/welcome.component';
     PageTitleComponent,
     MathematicsComponent,
     TexDirective,
-    CanvasTwoDComponent,
+    PhysicsComponent,
     CannonBallComponent,
     CollisionOneDComponent,
+    NumberFieldComponent,
   ],
   imports: [
     BrowserModule,

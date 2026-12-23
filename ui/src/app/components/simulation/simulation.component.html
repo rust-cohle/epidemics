@@ -23,14 +23,14 @@
           <mat-tab label="People">
             <div class="tab-body">
               <div class="param-group">
-                <label>Persons <strong>{{ numberOfPersons }}</strong></label>
+                <label>Persons <app-number-field [value]="numberOfPersons" [min]="1" [max]="500" (valueChange)="onPersonsChange($event)"></app-number-field></label>
                 <mat-slider min="1" max="500" step="1">
                   <input matSliderThumb [value]="numberOfPersons" (valueChange)="onPersonsChange($event)">
                 </mat-slider>
               </div>
 
               <div class="param-group">
-                <label>Initial contagious <strong>{{ initialContagiousCount }}</strong></label>
+                <label>Initial contagious <app-number-field [value]="initialContagiousCount" [min]="1" [max]="numberOfPersons" (valueChange)="initialContagiousCount = $event"></app-number-field></label>
                 <mat-slider min="1" [max]="numberOfPersons" step="1">
                   <input matSliderThumb [value]="initialContagiousCount" (valueChange)="initialContagiousCount = $event">
                 </mat-slider>
@@ -41,35 +41,35 @@
           <mat-tab label="Disease">
             <div class="tab-body">
               <div class="param-group">
-                <label>Transmission (%/day) <strong>{{ transmissionPercent }}</strong></label>
-                <mat-slider min="0" max="100" step="5">
+                <label>Transmission (%/day) <app-number-field [value]="transmissionPercent" [min]="0" [max]="100" (valueChange)="transmissionPercent = $event"></app-number-field></label>
+                <mat-slider min="0" max="100" step="1">
                   <input matSliderThumb [value]="transmissionPercent" (valueChange)="transmissionPercent = $event">
                 </mat-slider>
               </div>
 
               <div class="param-group">
-                <label>Interaction radius (m) <strong>{{ interactionRadiusMeters | number:'1.1-1' }}</strong></label>
+                <label>Interaction radius (m) <app-number-field [value]="interactionRadiusMeters" [min]="0.1" [max]="2" (valueChange)="onInteractionRadiusChange($event)"></app-number-field></label>
                 <mat-slider min="0.1" max="2" step="0.1">
                   <input matSliderThumb [value]="interactionRadiusMeters" (valueChange)="onInteractionRadiusChange($event)">
                 </mat-slider>
               </div>
 
               <div class="param-group">
-                <label>Incubation (days) <strong>{{ incubationDays }}</strong></label>
+                <label>Incubation (days) <app-number-field [value]="incubationDays" [min]="1" [max]="60" (valueChange)="incubationDays = $event"></app-number-field></label>
                 <mat-slider min="1" max="60" step="1">
                   <input matSliderThumb [value]="incubationDays" (valueChange)="incubationDays = $event">
                 </mat-slider>
               </div>
 
               <div class="param-group">
-                <label>Recovery (days) <strong>{{ recoveryDays }}</strong></label>
+                <label>Recovery (days) <app-number-field [value]="recoveryDays" [min]="1" [max]="60" (valueChange)="recoveryDays = $event"></app-number-field></label>
                 <mat-slider min="1" max="60" step="1">
                   <input matSliderThumb [value]="recoveryDays" (valueChange)="recoveryDays = $event">
                 </mat-slider>
               </div>
 
               <div class="param-group">
-                <label>Mortality (%) <strong>{{ mortalityPercent }}</strong></label>
+                <label>Mortality (%) <app-number-field [value]="mortalityPercent" [min]="0" [max]="100" (valueChange)="mortalityPercent = $event"></app-number-field></label>
                 <mat-slider min="0" max="100" step="1">
                   <input matSliderThumb [value]="mortalityPercent" (valueChange)="mortalityPercent = $event">
                 </mat-slider>
@@ -80,14 +80,14 @@
           <mat-tab label="Sim">
             <div class="tab-body">
               <div class="param-group">
-                <label>Sim duration (days) <strong>{{ durationDays }}</strong></label>
-                <mat-slider min="10" max="180" step="5">
+                <label>Sim duration (days) <app-number-field [value]="durationDays" [min]="10" [max]="180" (valueChange)="durationDays = $event"></app-number-field></label>
+                <mat-slider min="10" max="180" step="1">
                   <input matSliderThumb [value]="durationDays" (valueChange)="durationDays = $event">
                 </mat-slider>
               </div>
 
               <div class="param-group">
-                <label>Speed (days/s) <strong>{{ playbackSpeed | number:'1.0-1' }}×</strong></label>
+                <label>Speed (days/s) <app-number-field [value]="playbackSpeed" [min]="0.5" [max]="20" (valueChange)="setPlaybackSpeed($event)"></app-number-field></label>
                 <mat-slider min="0.5" max="20" step="0.5">
                   <input matSliderThumb [value]="playbackSpeed" (valueChange)="setPlaybackSpeed($event)">
                 </mat-slider>
@@ -98,9 +98,37 @@
               </div>
 
               <div class="param-group">
-                <label>FPS (frames/day) <strong>{{ fps }}</strong></label>
-                <mat-slider min="5" max="60" step="5">
+                <label>FPS (frames/day) <app-number-field [value]="fps" [min]="5" [max]="60" (valueChange)="fps = $event"></app-number-field></label>
+                <mat-slider min="5" max="60" step="1">
                   <input matSliderThumb [value]="fps" (valueChange)="fps = $event">
+                </mat-slider>
+              </div>
+
+              <div class="param-group">
+                <label>Island columns <app-number-field [value]="zoneCols" [min]="1" [max]="4" (valueChange)="zoneCols = $event; onZonesChange()"></app-number-field></label>
+                <mat-slider min="1" max="4" step="1">
+                  <input matSliderThumb [value]="zoneCols" (valueChange)="zoneCols = $event; onZonesChange()">
+                </mat-slider>
+              </div>
+
+              <div class="param-group">
+                <label>Island rows <app-number-field [value]="zoneRows" [min]="1" [max]="4" (valueChange)="zoneRows = $event; onZonesChange()"></app-number-field></label>
+                <mat-slider min="1" max="4" step="1">
+                  <input matSliderThumb [value]="zoneRows" (valueChange)="zoneRows = $event; onZonesChange()">
+                </mat-slider>
+              </div>
+
+              <div class="param-group" [class.param-disabled]="!hasMultipleZones">
+                <label>Travel (%/day) <app-number-field [value]="travelPercentPerDay" [min]="0" [max]="10" [disabled]="!hasMultipleZones" (valueChange)="travelPercentPerDay = $event"></app-number-field></label>
+                <mat-slider min="0" max="10" step="0.1" [disabled]="!hasMultipleZones">
+                  <input matSliderThumb [value]="travelPercentPerDay" (valueChange)="travelPercentPerDay = $event">
+                </mat-slider>
+              </div>
+
+              <div class="param-group" [class.param-disabled]="!hasMultipleZones">
+                <label>Visit duration (days) <app-number-field [value]="travelStayDays" [min]="1" [max]="14" [disabled]="!hasMultipleZones" (valueChange)="travelStayDays = $event"></app-number-field></label>
+                <mat-slider min="1" max="14" step="1" [disabled]="!hasMultipleZones">
+                  <input matSliderThumb [value]="travelStayDays" (valueChange)="travelStayDays = $event">
                 </mat-slider>
               </div>
             </div>

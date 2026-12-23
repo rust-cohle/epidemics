@@ -1,20 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { CanvasTwoDComponent } from './canvas-two-d.component';
+import { PhysicsComponent } from './physics.component';
 
-describe('CanvasTwoDComponent', () => {
-  let component: CanvasTwoDComponent;
-  let fixture: ComponentFixture<CanvasTwoDComponent>;
+describe('PhysicsComponent', () => {
+  let component: PhysicsComponent;
+  let fixture: ComponentFixture<PhysicsComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ CanvasTwoDComponent ]
+      declarations: [ PhysicsComponent ]
     })
     .compileComponents();
   });
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(CanvasTwoDComponent);
+    fixture = TestBed.createComponent(PhysicsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

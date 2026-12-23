@@ -1,12 +1,9 @@
 import { Injectable } from '@angular/core';
-import { Line2D, Point2D, ImmovableBall, ImmovableLine, ImmovableSegment, numberToPixels, pointToPixels, vectorToPixels, NumberVector2D, PhysicalObjectType, Ball, ISpaceTimeSnapshot, numberArrayToPixels, ISnapshotObject } from '@epidemics/engine';
+import { Line2D, Point2D, ImmovableBall, ImmovableLine, ImmovableSegment, numberToPixels, pointToPixels, vectorToPixels, NumberVector2D, PhysicalObjectType, Ball, ISpaceTimeSnapshot, numberArrayToPixels, ISnapshotObject, IEnlightedPointSnapshot } from '@epidemics/engine';
 import { mirrorX } from '../../utils/graphics';
 
 interface StyleConstants {
   bgColor: string;
-  lightColor: string;
-  bgColorShade: string;
-  lightColorShade: string;
 }
 
 interface EpidemicsColors {
@@ -34,10 +31,7 @@ interface DrawingOptions {
 @Injectable()
 export class CanvasDrawingService {
   private readonly STYLE_CONSTANTS: StyleConstants = {
-    bgColor: "rgba(16, 25, 43, 1)",
-    lightColor: "rgba(255, 249, 232, 1)",
-    bgColorShade: "rgba(16, 25, 43, 0.2)",
-    lightColorShade: "rgba(255, 249, 232, 0.2)"
+    bgColor: "rgba(16, 25, 43, 1)"
   }
 
   private readonly DEFAULT_STROKE_ELEMENT_OPTIONS: StrokeElementOptions = {
@@ -48,6 +42,15 @@ export class CanvasDrawingService {
   private readonly DEFAULT_FILL_ELEMENT_OPTIONS: FillElementOptions = {
     fillStyle: "#525252"
   };
+
+  /**
+   * Tone-mapping gain from engine light intensity (inverse-square falloff
+   * over meter-scale distances yields small raw values) to peak drawing
+   * alpha: peak = 1 - exp(-gain * totalIntensity). Each light contributes a
+   * share of the peak proportional to its intensity, so the summed alpha
+   * never exceeds the peak and many lights cannot clip the ball to white.
+   */
+  private readonly LIGHT_INTENSITY_GAIN = 8;
 
   private readonly DEFAULT_DRAWING_OPTIONS: DrawingOptions = {
     fill: true,
@@ -67,6 +70,10 @@ export class CanvasDrawingService {
 
   /** Interaction radius in meters, shown as a reference circle in the scale overlay. */
   interactionRadiusMeters: number | null = null;
+
+  /** Metapopulation grid; boundaries are drawn when cols * rows > 1. */
+  zoneCols: number = 1;
+  zoneRows: number = 1;
 
   constructor() { }
 
@@ -89,6 +96,7 @@ export class CanvasDrawingService {
     this.context.fillStyle = this.STYLE_CONSTANTS.bgColor;
     this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
+    this.drawZoneBoundaries();
     this.drawObjects(snapshot);
     this.drawScaleOverlay();
 
@@ -102,7 +110,43 @@ export class CanvasDrawingService {
     }
     this.context.fillStyle = this.STYLE_CONSTANTS.bgColor;
     this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.drawZoneBoundaries();
     this.drawScaleOverlay();
+  }
+
+  /** Dashed lines splitting the canvas into the metapopulation zone grid.
+   *  Drawn in screen space: the grid is symmetric, so the Y-mirror used for
+   *  object positions maps the line set onto itself. */
+  private drawZoneBoundaries(): void {
+    if (this.zoneCols * this.zoneRows <= 1) {
+      return;
+    }
+
+    const ctx = this.context;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(122, 162, 247, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+
+    for (let i = 1; i < this.zoneCols; i++) {
+      const x = (w / this.zoneCols) * i;
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+
+    for (let j = 1; j < this.zoneRows; j++) {
+      const y = (h / this.zoneRows) * j;
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
   }
 
   /** Scale bar + interaction radius reference, drawn in screen space. */
@@ -210,7 +254,6 @@ export class CanvasDrawingService {
     }
 
     // If ball is enlighted
-    // TODO: handle drawing of multiple enlighted points on an object
     if (ball.enlightedPoints?.length) {
       this.drawEnlightedBall(ball);
       return;
@@ -256,12 +299,16 @@ export class CanvasDrawingService {
     const origin = mirrorX(numberArrayToPixels(ball.position), this.canvas);
     const radius = numberToPixels(ball.radius);
 
+    // Glow brightness follows the source magnitude so dim lights look dim;
+    // the dot keeps a minimum alpha so the source stays locatable.
+    const glowScale = Math.min(1, ball.lightMagnitude ?? 1);
+
     this.context.beginPath();
 
     const lightSource = mirrorX(vectorToPixels(new NumberVector2D(ball.position)), this.canvas) as NumberVector2D;
     const gradient = this.context.createRadialGradient(lightSource.x, lightSource.y, 0, lightSource.x, lightSource.y, 50);
-    gradient.addColorStop(0, this.STYLE_CONSTANTS.lightColorShade);
-    gradient.addColorStop(1, this.STYLE_CONSTANTS.bgColorShade);
+    gradient.addColorStop(0, `rgba(255, 249, 232, ${0.2 * glowScale})`);
+    gradient.addColorStop(1, `rgba(16, 25, 43, ${0.2 * glowScale})`);
     this.context.fillStyle = gradient;
     this.context.arc(lightSource.x, lightSource.y, 50, 0, 2 * Math.PI);
     this.context.fill();
@@ -271,36 +318,51 @@ export class CanvasDrawingService {
     this.drawCircle(origin as [number, number], radius, {
       fill: true,
       options: {
-        fillStyle: this.STYLE_CONSTANTS.lightColor
+        fillStyle: `rgba(255, 249, 232, ${Math.max(0.35, glowScale)})`
       }
     });
     this.context.fill();
   }
 
   drawEnlightedBall(ball: ISnapshotObject): void {
-    const origin = mirrorX(numberArrayToPixels(ball.position), this.canvas) as NumberVector2D;
+    const origin = mirrorX(numberArrayToPixels(ball.position), this.canvas) as [number, number];
     const radius = numberToPixels(ball.radius);
 
-    this.context.beginPath();
-    const enlightedPoint = ball.enlightedPoints[0];
-    const computedPoint = vectorToPixels(new NumberVector2D(enlightedPoint.point));
-    const actualEnlightedPoint = mirrorX(computedPoint, this.canvas) as NumberVector2D;
+    // Base coat so the unlit side of the ball keeps the default color
+    // instead of showing the background through transparent gradient stops.
+    this.drawCircle(origin, radius);
 
-    const [disparity, intensity] = [15, 1.5];
+    // Total light energy reaching this ball. Each source contributes a share
+    // of one tone-mapped peak, so any number of lights accumulates smoothly
+    // instead of stacking opaque fills that clip to white.
+    const total = ball.enlightedPoints.reduce((sum, p) => sum + p.intensity, 0);
+    if (total <= 0) {
+      return;
+    }
+    const peak = 1 - Math.exp(-this.LIGHT_INTENSITY_GAIN * total);
 
-    const shiftFactor = new NumberVector2D([this.canvas.width, this.canvas.height]).scale(1 / disparity).norm();
-    const lightDirection = new NumberVector2D(enlightedPoint.lightDirection);
-    const shiftNorm = lightDirection.norm();
-    const shift = lightDirection.resize(shiftNorm * intensity);
+    ball.enlightedPoints.forEach((enlightedPoint) => {
+      this.context.save();
+      this.context.globalCompositeOperation = "lighter";
+      this.drawEnlightedPoint(origin, radius, enlightedPoint, peak * enlightedPoint.intensity / total);
+      this.context.restore();
+    });
+  }
+
+  private drawEnlightedPoint(origin: [number, number], radius: number, enlightedPoint: IEnlightedPointSnapshot, alpha: number): void {
+    // Highlight centered on the incidence point (the ball surface facing
+    // the light), converted to screen space like every other position.
+    const incidence = mirrorX(vectorToPixels(new NumberVector2D(enlightedPoint.point)), this.canvas) as NumberVector2D;
 
     const gradient = this.context.createRadialGradient(
-      actualEnlightedPoint.x - shift.x, actualEnlightedPoint.y - shift.y, shift.norm(),
-      actualEnlightedPoint.x - shift.x, actualEnlightedPoint.y - shift.y, shiftFactor * shift.norm()
+      incidence.x, incidence.y, 0,
+      incidence.x, incidence.y, 2 * radius
     );
-    gradient.addColorStop(0, this.STYLE_CONSTANTS.lightColor);
-    gradient.addColorStop(1, this.DEFAULT_FILL_ELEMENT_OPTIONS.fillStyle);
+    gradient.addColorStop(0, `rgba(255, 249, 232, ${alpha})`);
+    gradient.addColorStop(1, "rgba(255, 249, 232, 0)");
+    this.context.beginPath();
     this.context.fillStyle = gradient;
-    this.context?.arc(origin[0], origin[1], radius, 0, 2 * Math.PI);
+    this.context.arc(origin[0], origin[1], radius, 0, 2 * Math.PI);
     this.context.fill();
   }
 

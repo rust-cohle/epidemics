@@ -26,6 +26,10 @@ export function epidemicsComputation$(config: IPrecomputeConfig & EpidemicsWorld
             incubationIterations: config.incubationIterations,
             recoveryIterations: config.recoveryIterations,
             mortalityProbability: config.mortalityProbability,
+            zoneCols: config.zoneCols,
+            zoneRows: config.zoneRows,
+            travelProbability: config.travelProbability,
+            travelStayIterations: config.travelStayIterations,
         });
 
         observer.next({

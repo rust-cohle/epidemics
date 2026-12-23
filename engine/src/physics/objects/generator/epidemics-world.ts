@@ -4,6 +4,9 @@ import { NumberVector2D } from '../../../mathematics/vector';
 import { EpidemicsLaw } from '../../laws/epidemics-law';
 import { GravityLaw2D } from '../../laws/gravity-law';
 import { LineRebound2D } from '../../laws/line-rebound-law';
+import { TravelLaw } from '../../laws/travel-law';
+import { ZoneConfinementLaw } from '../../laws/zone-confinement-law';
+import { ZoneGrid, zoneBounds, zoneCount } from '../../laws/zones';
 import { IEpidemicsSnapshot, SpaceTimeTwoDimensions } from "../../space-time/space-time";
 import { TwoDimensionsSpace } from '../../space/two-dimensions-space';
 import { numberToMeters } from '../../units/conversion';
@@ -21,6 +24,14 @@ export interface EpidemicsWorldConfig extends WorldConfig {
     incubationIterations?: number;
     recoveryIterations?: number;
     mortalityProbability?: number;
+    /** Metapopulation grid; 1x1 (default) means no zones, preserving the
+     *  original well-mixed world. */
+    zoneCols?: number;
+    zoneRows?: number;
+    /** Per-tick probability that a person starts a trip to another zone. */
+    travelProbability?: number;
+    /** Average ticks spent visiting another zone before returning home. */
+    travelStayIterations?: number;
 }
 
 export function generateEpidemicsWorld(config: EpidemicsWorldConfig): SpaceTimeTwoDimensions {
@@ -51,16 +62,29 @@ export function generateEpidemicsWorld(config: EpidemicsWorldConfig): SpaceTimeT
     }
     const contagiousIds = new Set(shuffled.slice(0, contagiousCount));
 
+    // Metapopulation zones: split the world into a grid; each person is homed
+    // in one zone (round-robin for an even spread) and placed inside it.
+    const grid: ZoneGrid = {
+        cols: Math.max(1, Math.round(config.zoneCols ?? 1)),
+        rows: Math.max(1, Math.round(config.zoneRows ?? 1)),
+        widthMeters: numberToMeters(config.width),
+        heightMeters: numberToMeters(config.height)
+    };
+    const numZones = zoneCount(grid);
+
     const persons = new Array(config.numberOfPersons)
         .fill(null)
         .map((obj, i) => {
+            const homeZone = numZones > 1 ? i % numZones : undefined;
             const person = generateRandomPerson({
                 id: String(i),
                 worldSize: {
                     width: config.width,
                     height: config.height,
                 },
-                contagious: contagiousIds.has(i)
+                contagious: contagiousIds.has(i),
+                homeZone,
+                positionBoundsMeters: homeZone !== undefined ? zoneBounds(grid, homeZone) : undefined
             });
 
             if (person.epidemicsState === PersonEpidemicsState.Normal) {
@@ -107,6 +131,17 @@ export function generateEpidemicsWorld(config: EpidemicsWorldConfig): SpaceTimeT
                     new NumberVector2D([-1, 0])
                 )
             ),
+            // Zone laws run after movement/rebound laws and before the epidemics
+            // law, so transmission distances use the confined positions. With a
+            // single zone they are omitted entirely (original well-mixed world).
+            ...(numZones > 1 ? [
+                new ZoneConfinementLaw({ grid }),
+                new TravelLaw({
+                    grid,
+                    travelProbability: config.travelProbability ?? 0,
+                    stayIterations: config.travelStayIterations ?? 100
+                })
+            ] : []),
             new EpidemicsLaw({
                 interactionRadius: config.interactionRadius ?? 0.1,
                 transmissionProbability: config.transmissionProbability ?? 0.2,
