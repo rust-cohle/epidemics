@@ -13,7 +13,7 @@ export interface ICanvasRunner {
     release(): void;
 }
 
-export interface ILiveRunner extends ICanvasRunner {}
+export type ILiveRunner = ICanvasRunner;
 
 export interface IReplayRunner extends ICanvasRunner {
     spacetimeRecord: ISpaceTimeRecord;

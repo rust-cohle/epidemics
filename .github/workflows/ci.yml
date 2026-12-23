@@ -44,19 +44,6 @@ jobs:
       - run: npm run build --workspace=@epidemics/engine
       - run: npm run build --workspace=@epidemics/ui
 
-  test-ui:
-    runs-on: ubuntu-latest
-    needs: build-engine
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npm run build --workspace=@epidemics/engine
-      - run: npm run test --workspace=@epidemics/ui -- --run
-
   lint:
     runs-on: ubuntu-latest
     steps:

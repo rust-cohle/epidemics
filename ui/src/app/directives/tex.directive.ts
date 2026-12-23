@@ -1,15 +1,16 @@
 import { Directive, ElementRef, Input, SimpleChange } from '@angular/core';
 
-declare var MathJax: any;
+declare let MathJax: any;
 
 @Directive({
   standalone: false,
+  // eslint-disable-next-line @angular-eslint/directive-selector
   selector: '[tex]'
 })
 export class TexDirective {
-  @Input('tex') tex: string | undefined = '';
+  @Input() tex: string | undefined = '';
 
-  @Input('inline') inline?: boolean = false;
+  @Input() inline?: boolean = false;
 
   constructor(private element: ElementRef) { }
 

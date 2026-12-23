@@ -8,7 +8,7 @@ export class VisibilityService {
   private readonly HIDDEN_PROP: string;
   private readonly VISIBILITY_EVENT: string;
 
-  private _visible$: BehaviorSubject<boolean> = new BehaviorSubject(true);
+  private _visible$ = new BehaviorSubject<boolean>(true);
 
   constructor() {
     if (typeof document.hidden !== "undefined") {

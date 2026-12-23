@@ -340,9 +340,9 @@ export class CanvasDrawingService {
 
   drawSegment(imvSegment: ISnapshotObject) {
     this.drawStroke(() => {
-      let [point1, point2] = imvSegment.bounds;
-      let boundPoint1 = mirrorX(pointToPixels(point1), this.canvas) as Point2D;
-      let boundPoint2 = mirrorX(pointToPixels(point2), this.canvas) as Point2D;
+      const [point1, point2] = imvSegment.bounds;
+      const boundPoint1 = mirrorX(pointToPixels(point1), this.canvas) as Point2D;
+      const boundPoint2 = mirrorX(pointToPixels(point2), this.canvas) as Point2D;
 
       this.context.beginPath();
       this.context.moveTo(boundPoint1.x, boundPoint1.y);
