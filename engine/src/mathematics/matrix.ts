@@ -61,8 +61,8 @@ export abstract class Matrix<T> {
             console.error(`Column length (${column.length}) does not match matrix size (${this.m})`);
             return;
         }
-        
-        this._coefficients.forEach((line) => line[j] = column[j]);
+
+        this._coefficients.forEach((line, index) => line[j] = column[index]);
     }
 
     getCoefficient(i: number, j: number): T | null {

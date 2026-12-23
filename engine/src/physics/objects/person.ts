@@ -23,31 +23,31 @@ export class Person extends AbstractPhysicalObject {
     }
 
     get previousEpidemicsState(): PersonEpidemicsState {
-        return this.state?.epidemics.previousEpidemicsState;
+        return this.state?.epidemics?.previousEpidemicsState;
     }
 
     get epidemicsState(): PersonEpidemicsState {
-        return this.state?.epidemics.epidemicsState;
+        return this.state?.epidemics?.epidemicsState;
     }
 
     get isNormal(): boolean {
-        return this.state?.epidemics.epidemicsState === PersonEpidemicsState.Normal;
+        return this.state?.epidemics?.epidemicsState === PersonEpidemicsState.Normal;
     }
 
     get isInfected(): boolean {
-        return this.state?.epidemics.epidemicsState === PersonEpidemicsState.Infected;
+        return this.state?.epidemics?.epidemicsState === PersonEpidemicsState.Infected;
     }
 
     get isContagious(): boolean {
-        return this.state?.epidemics.epidemicsState === PersonEpidemicsState.Contagious;
+        return this.state?.epidemics?.epidemicsState === PersonEpidemicsState.Contagious;
     }
 
     get isImmunized(): boolean {
-        return this.state?.epidemics.epidemicsState === PersonEpidemicsState.Immunized;
+        return this.state?.epidemics?.epidemicsState === PersonEpidemicsState.Immunized;
     }
 
     get isDead(): boolean {
-        return this.state?.epidemics.epidemicsState === PersonEpidemicsState.Dead;
+        return this.state?.epidemics?.epidemicsState === PersonEpidemicsState.Dead;
     }
 
     set epidemics(updatedEpidemics: PhysicalObjectEpidemics) {
@@ -61,10 +61,12 @@ export class Person extends AbstractPhysicalObject {
     }
 
     set epidemicsState(state: PersonEpidemicsState) {
+        if (!this.state?.epidemics) return;
         this.state.epidemics.epidemicsState = state;
     }
-    
+
     set previousEpidemicsState(state: PersonEpidemicsState) {
+        if (!this.state?.epidemics) return;
         this.state.epidemics.previousEpidemicsState = state;
     }
 

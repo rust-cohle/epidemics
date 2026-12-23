@@ -51,7 +51,11 @@ export class NumberVector2D {
     }
 
     resize(norm: number): NumberVector2D {
-        return this.scale(norm / this.norm());
+        const currentNorm = this.norm();
+        if (currentNorm === 0) {
+            return new NumberVector2D([0, 0]);
+        }
+        return this.scale(norm / currentNorm);
     }
 
     opposite(): NumberVector2D {
@@ -77,7 +81,11 @@ export class NumberVector2D {
     }
 
     normalize(): NumberVector2D {
-        return this.scale(1/this.norm());
+        const n = this.norm();
+        if (n === 0) {
+            return new NumberVector2D([0, 0]);
+        }
+        return this.scale(1 / n);
     }
 
     dot(otherVector: NumberVector2D): number {

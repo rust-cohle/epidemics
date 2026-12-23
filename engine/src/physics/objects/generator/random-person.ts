@@ -11,6 +11,9 @@ interface PersonConfig {
         width: number,
         height: number
     }
+    contagiousRatio?: number;
+    /** Explicit contagious decision; overrides the ratio roll. Lands in initialState so clones keep it. */
+    contagious?: boolean;
 }
 
 export function generateRandomPerson(config: PersonConfig): Person {
@@ -25,7 +28,7 @@ export function generateRandomPerson(config: PersonConfig): Person {
     const randomAngle = 2 * Math.random() * Math.PI;
     const randomVelocity = new NumberVector2D([1, 1]).rotate(randomAngle);
 
-    const contagious = Math.random() < 0.1;
+    const contagious = config.contagious ?? (Math.random() < (config.contagiousRatio ?? 0.1));
 
     return new Person({
         id: config.id,

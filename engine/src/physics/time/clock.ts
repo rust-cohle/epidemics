@@ -2,9 +2,7 @@ export class Clock {
     private _timestamp: number;
 
     constructor(private _origin: number, private unit: number = 1000, startTimestamp?: number) {
-        if(typeof startTimestamp !== "number") {
-            this._timestamp = _origin;
-        }
+        this._timestamp = typeof startTimestamp === "number" ? startTimestamp : _origin;
     }
 
     clone(): Clock {

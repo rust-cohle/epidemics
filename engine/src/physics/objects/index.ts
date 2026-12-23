@@ -5,4 +5,5 @@ export * from './immovable-ball';
 export * from './immovable-line';
 export * from './immovable-segment';
 export * from './person';
+export * from './snapshot-object';
 export * from './utils';

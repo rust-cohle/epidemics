@@ -118,38 +118,25 @@ export class SpaceTimeTwoDimensions implements ISpaceTime {
     }
 
     updateEpidemicsSnapshot(): void {
-        const counts: IPersonStateCount = this.objects.reduce((acc, object) => {
+        const counts: IPersonStateCount = {
+            "N": 0,
+            "D": 0,
+            "Im": 0,
+            "C": 0,
+            "In": 0,
+        };
+
+        this.objects.forEach(object => {
             if (object.type !== PhysicalObjectType.Person) {
-                return acc;
+                return;
             }
 
             const person = object as Person;
-            const personState = person.epidemicsState;
-            const personPreviousState = person.previousEpidemicsState;
-
-            switch (personPreviousState + personState) {
-                case PersonEpidemicsState.Normal + PersonEpidemicsState.Normal:
-                    // No change in state
-                    break;
-                case PersonEpidemicsState.Normal + PersonEpidemicsState.Contagious:  
-                    acc.N -= 1;
-                    acc.C += 1;
-                    break;
-                // case PersonEpidemicsState.Infected:
-                //     break;
-                // case PersonEpidemicsState.Contagious:
-                //     break;
-                // case PersonEpidemicsState.Dead:
-                //     break;
-                // case PersonEpidemicsState.Immunized:
-                //     break;
-                default:
-                    // Not supported yet
-                    break;
+            const state = person.epidemicsState;
+            if (state && counts.hasOwnProperty(state)) {
+                counts[state] += 1;
             }
-
-            return acc;
-        }, {...this._epidemicsSnapshot.counts});
+        });
 
         this._epidemicsSnapshot = { counts };
     }
@@ -188,17 +175,19 @@ export class SpaceTimeTwoDimensions implements ISpaceTime {
             .forEach(obj => obj.clock.update(timestamp));
 
         // Apply physical laws to move the objects to this new time
+        const epidemicsContext = {
+            clock: new Clock(0, 1),
+            iterations: 0,
+            stats: {}
+        };
+
         this._objects.forEach(obj => {
             const objectLaws = this._laws.filter(law => obj.exemptedLaws.indexOf(law.type) === -1);
             obj.applyLaws(objectLaws, {
                 clock: this._clock,
-                epidemics: {
-                    clock: new Clock(0, 1),
-                    iterations: 0,
-                    stats: {}
-                },
-                interactingObjects: this._objects.filter((obj) => obj),
-            })
+                epidemics: epidemicsContext,
+                interactingObjects: this._objects,
+            });
         });
 
         return this._objects.some(object => object.isMoving);

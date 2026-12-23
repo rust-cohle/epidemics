@@ -1,46 +1,39 @@
 import { AbstractPhysicalObject, PersonEpidemicsState, PhysicalObjectType } from "../objects/abstract-physical-object";
 import { Person } from "../objects/person";
+import { NumberVector2D } from "../../mathematics/vector";
 import { AbstractPhysicalContext, AbstractPhysicalLaw, PhysicalLawType, PhysicalObjectFormulas } from "./abstract-physical-law";
 import { identity } from "./utils";
-
-function epidemicsIdentifity(object: Person): PhysicalObjectFormulas {
-    // State did not change since last time, so previous equals current
-    object.previousEpidemicsState = object.epidemicsState;
-
-    return identity(object);
-}
 
 export interface EpidemicsLawConfig {
     interactionRadius: number;
     transmissionProbability: number;
-    dayInNumberOfIterations: number;
+    incubationIterations: number;
+    recoveryIterations: number;
+    mortalityProbability: number;
 }
 
 const DEFAULT_EPIDEMICS_CONFIG: EpidemicsLawConfig = {
     interactionRadius: 0.1,
     transmissionProbability: 0.2,
-    dayInNumberOfIterations: 100
+    incubationIterations: 50,
+    recoveryIterations: 200,
+    mortalityProbability: 0.05
 }
 
 export class EpidemicsLaw extends AbstractPhysicalLaw {
     private epidemicsConfig: EpidemicsLawConfig;
 
-    constructor(_config: EpidemicsLawConfig = DEFAULT_EPIDEMICS_CONFIG) {
+    constructor(_config: Partial<EpidemicsLawConfig> = {}) {
         super({
             type: PhysicalLawType.Epidemics
         });
 
-        this.epidemicsConfig = _config;
+        this.epidemicsConfig = { ...DEFAULT_EPIDEMICS_CONFIG, ..._config };
     }
 
     apply(object: AbstractPhysicalObject, context?: AbstractPhysicalContext): void {
         super.apply(object, context);
-
-        // context.epidemics.iterations =+ 1;
-        // if (context.epidemics.iterations % this.epidemicsConfig.dayInNumberOfIterations === 0) {
-        //     context.epidemics.clock.update(context.epidemics.clock.time + 1);
-        // }
-    };
+    }
 
     formulas(object: AbstractPhysicalObject, context: AbstractPhysicalContext): PhysicalObjectFormulas {
         if (object.type !== PhysicalObjectType.Person) {
@@ -48,88 +41,124 @@ export class EpidemicsLaw extends AbstractPhysicalLaw {
         }
 
         const person = object as Person;
+
+        // Ensure epidemics state exists
+        if (!person.epidemics) {
+            person.epidemics = {
+                epidemicsState: PersonEpidemicsState.Normal,
+                previousEpidemicsState: PersonEpidemicsState.Normal,
+                timeSinceStateChange: 0
+            };
+        }
+
+        // Increment time since last state change
         person.epidemics = {
             ...person.epidemics,
             timeSinceStateChange: person.epidemics.timeSinceStateChange + 1
-        }
+        };
 
-        switch(person.epidemicsState) {
-            case PersonEpidemicsState.Dead:
-                // Already dead, do nothing
-                return identity(person);
+        switch (person.epidemicsState) {
+            case PersonEpidemicsState.Dead: {
+                // Terminal state: dead persons stop moving entirely. Gravity
+                // recomputes position analytically from initialState each tick,
+                // so the position captured at death must be pinned here (this
+                // law is applied last, overriding movement from other laws).
+                const frozen = person.epidemics.deathPosition;
+                return {
+                    clock: () => person.clock,
+                    position: () => frozen ? new NumberVector2D(frozen) : person.position,
+                    velocity: () => new NumberVector2D([0, 0]),
+                    acceleration: () => new NumberVector2D([0, 0])
+                };
+            }
+
             case PersonEpidemicsState.Normal:
-                // Check if person becomes infected
                 this.handleNormalPerson(person, context);
                 return identity(person);
+
             case PersonEpidemicsState.Infected:
-                // Check if person becomes contagious
+                this.handleInfectedPerson(person);
                 return identity(person);
+
             case PersonEpidemicsState.Contagious:
-                person.previousEpidemicsState = PersonEpidemicsState.Contagious;
-                person.epidemicsState = PersonEpidemicsState.Contagious;
-                // Check if person dies
+                this.handleContagiousPerson(person);
                 return identity(person);
+
             case PersonEpidemicsState.Immunized:
-                // Check if person becomes normal
+                // Terminal state for now (could add waning immunity later)
                 return identity(person);
+
             default:
                 return identity(person);
         }
     }
 
-    handleNormalPerson(person: Person, context: AbstractPhysicalContext): void {
+    /**
+     * Normal (susceptible) person: check for exposure to contagious persons.
+     * On exposure, transitions to Infected (not directly to Contagious).
+     */
+    private handleNormalPerson(person: Person, context: AbstractPhysicalContext): void {
         const interactingPersons = context.interactingObjects
             .filter(obj => {
-                const isPerson = obj.type === PhysicalObjectType.Person &&
-                    !(obj as Person).isDead;
+                if (obj.type !== PhysicalObjectType.Person) return false;
+                const other = obj as Person;
+                if (other.isDead) return false;
 
-                if (!isPerson) {
-                    return false;
-                }
+                const distance = person.position.asPoint().distanceFrom(other.position.asPoint());
+                if (distance > this.epidemicsConfig.interactionRadius) return false;
 
-                const interactingPerson = obj as Person;
-                const distance = person.position.asPoint().distanceFrom(interactingPerson.position.asPoint());
-                // Filter the persons that are too far away
-                if (distance > this.epidemicsConfig.interactionRadius) {
-                    return false;
-                }
-
-                // No risk of infection if the other is not contagious
-                if (!interactingPerson.isContagious) {
-                    return false;
-                }
-
-                // If all above conditions where false, this is an actual interacting person
-                return true;
+                return other.isContagious;
             });
 
-        // If no one is risking to contaminate the person, do nothing
         const numberOfContagiousInteracting = interactingPersons.length;
-        if (numberOfContagiousInteracting === 0) {
-            return;
-        }
+        if (numberOfContagiousInteracting === 0) return;
 
         const transmission = this.epidemicsConfig.transmissionProbability;
-        const contaminatedProb = 1 - Math.pow(1-transmission, numberOfContagiousInteracting);
+        const contaminatedProb = 1 - Math.pow(1 - transmission, numberOfContagiousInteracting);
         const actual = Math.random();
-        
-        // Not infected
-        if(actual > contaminatedProb) {
+
+        if (actual > contaminatedProb) return;
+
+        // Transition: Normal → Infected
+        this.transitionState(person, PersonEpidemicsState.Infected);
+    }
+
+    /**
+     * Infected (exposed) person: transitions to Contagious after incubation period.
+     */
+    private handleInfectedPerson(person: Person): void {
+        if (person.epidemics.timeSinceStateChange >= this.epidemicsConfig.incubationIterations) {
+            this.transitionState(person, PersonEpidemicsState.Contagious);
+        }
+    }
+
+    /**
+     * Contagious (infectious) person: transitions to Immunized or Dead after recovery period.
+     */
+    private handleContagiousPerson(person: Person): void {
+        if (person.epidemics.timeSinceStateChange < this.epidemicsConfig.recoveryIterations) {
             return;
         }
 
-        // Contagious
-        person.epidemics = {
-            previousEpidemicsState: PersonEpidemicsState.Normal,
-            epidemicsState: PersonEpidemicsState.Contagious,
-            timeSinceStateChange: 0
+        // Recovery period elapsed — roll for mortality
+        if (Math.random() < this.epidemicsConfig.mortalityProbability) {
+            this.transitionState(person, PersonEpidemicsState.Dead);
+        } else {
+            this.transitionState(person, PersonEpidemicsState.Immunized);
         }
-
-        return;
     }
 
-    handleInfectedPerson(person: Person, context: AbstractPhysicalContext): void {
-        
+    /**
+     * Helper to transition a person's epidemics state, tracking previous state and resetting timer.
+     */
+    private transitionState(person: Person, newState: PersonEpidemicsState): void {
+        person.epidemics = {
+            previousEpidemicsState: person.epidemicsState,
+            epidemicsState: newState,
+            timeSinceStateChange: 0,
+            ...(newState === PersonEpidemicsState.Dead
+                ? { deathPosition: [person.position.x, person.position.y] as [number, number] }
+                : {})
+        };
     }
-
 }

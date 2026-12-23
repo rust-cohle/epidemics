@@ -1,16 +1,29 @@
 {
   "name": "@epidemics/engine",
   "version": "1.0.0",
-  "description": "",
+  "description": "Physics and mathematics engine for epidemics simulation",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc",
-    "clean": "rm -rf dist/"
+    "watch": "tsc --watch --preserveWatchOutput",
+    "clean": "rm -rf dist/",
+    "test": "echo \"No tests yet\" && exit 0",
+    "lint": "tsc --noEmit"
   },
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@types/node": "^14.14.32",
-    "typescript": "^4.2.3"
+    "@types/node": "^22.0.0",
+    "typescript": "~6.0.3"
   }
 }

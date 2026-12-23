@@ -15,15 +15,15 @@ export interface EpidemicsWorldConfig extends WorldConfig {
     width: number;
     height: number;
     numberOfPersons: number;
+    transmissionProbability?: number;
+    interactionRadius?: number;
+    initialContagiousRatio?: number;
+    incubationIterations?: number;
+    recoveryIterations?: number;
+    mortalityProbability?: number;
 }
 
-export function generateEpidemicsWorld(config: EpidemicsWorldConfig): SpaceTimeTwoDimensions {    
-    // for(let i = 0; i < 1000; i++) {
-    //     const randomAngle = 2 * Math.random() * Math.PI;
-    //     const randomVelocity = new NumberVector2D([1, 1]).rotate(randomAngle);
-    //     console.log(`theta=${randomAngle}; rotated=${randomVelocity.x.toFixed(2)}, ${randomVelocity.y.toFixed(2)}; norm=${randomVelocity.norm().toFixed(2)}`);
-    // }
-    
+export function generateEpidemicsWorld(config: EpidemicsWorldConfig): SpaceTimeTwoDimensions {
     const initialEpidemicsSnapshot: IEpidemicsSnapshot = {
         counts: {
             "N": 0,
@@ -34,6 +34,23 @@ export function generateEpidemicsWorld(config: EpidemicsWorldConfig): SpaceTimeT
         }
     };
 
+    // Deterministic initial contagious count (at least 1 when the ratio is > 0).
+    // Independent per-person rolls can yield ZERO contagious persons, which
+    // makes the whole simulation flat (nobody ever gets infected). Pick a
+    // random subset of exactly round(n * ratio) persons instead. The decision
+    // is passed into the generator so it lands in initialState (world objects
+    // are cloned from initialState).
+    const initialRatio = config.initialContagiousRatio ?? 0.1;
+    const contagiousCount = initialRatio > 0
+        ? Math.min(config.numberOfPersons, Math.max(1, Math.round(config.numberOfPersons * initialRatio)))
+        : 0;
+    const shuffled = Array.from({ length: config.numberOfPersons }, (_, i) => i);
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const contagiousIds = new Set(shuffled.slice(0, contagiousCount));
+
     const persons = new Array(config.numberOfPersons)
         .fill(null)
         .map((obj, i) => {
@@ -42,16 +59,17 @@ export function generateEpidemicsWorld(config: EpidemicsWorldConfig): SpaceTimeT
                 worldSize: {
                     width: config.width,
                     height: config.height,
-                }
+                },
+                contagious: contagiousIds.has(i)
             });
 
-            if(person.epidemicsState === PersonEpidemicsState.Normal) {
+            if (person.epidemicsState === PersonEpidemicsState.Normal) {
                 initialEpidemicsSnapshot.counts.N += 1;
             } else if (person.epidemicsState === PersonEpidemicsState.Contagious) {
                 initialEpidemicsSnapshot.counts.C += 1;
             }
 
-            return person; 
+            return person;
         });
 
     const world = new SpaceTimeTwoDimensions({
@@ -89,7 +107,13 @@ export function generateEpidemicsWorld(config: EpidemicsWorldConfig): SpaceTimeT
                     new NumberVector2D([-1, 0])
                 )
             ),
-            new EpidemicsLaw()
+            new EpidemicsLaw({
+                interactionRadius: config.interactionRadius ?? 0.1,
+                transmissionProbability: config.transmissionProbability ?? 0.2,
+                incubationIterations: config.incubationIterations ?? 50,
+                recoveryIterations: config.recoveryIterations ?? 200,
+                mortalityProbability: config.mortalityProbability ?? 0.05
+            })
         ],
         objects: [
             ...persons

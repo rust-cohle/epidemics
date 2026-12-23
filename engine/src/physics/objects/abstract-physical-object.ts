@@ -43,6 +43,8 @@ export type PhysicalObjectEpidemics = {
     epidemicsState: PersonEpidemicsState;
     previousEpidemicsState: PersonEpidemicsState;
     timeSinceStateChange: number;
+    /** Position frozen at death; dead persons stop moving (engine-internal, not serialized). */
+    deathPosition?: [number, number];
 }
 
 export type PhysicalObjectState = PhysicalObjectDynamics &
@@ -104,10 +106,11 @@ export abstract class AbstractPhysicalObject implements IPhysicalObject {
         this._id = config.id;
 
         const init = config.initialState;
-        
+
         this._initialState = this.clonePhysicalState(init);
-        this._previousState = null;
-        this._previousStateBeforeRebound = null;
+        this._previousState = this.clonePhysicalState(init);
+        this._stateBeforeRebound = this.clonePhysicalState(init);
+        this._previousStateBeforeRebound = this.clonePhysicalState(init);
         this._state = this.clonePhysicalState(init);
 
         this._constants = {
@@ -193,11 +196,11 @@ export abstract class AbstractPhysicalObject implements IPhysicalObject {
             return;
         }
 
-        this._state.enlightedPoints = [...enlightedPoints.map(enlightedPoint => ({
+        this._state.enlightedPoints = enlightedPoints.map(enlightedPoint => ({
             point: enlightedPoint.point,
             intensity: enlightedPoint.intensity,
             lightDirection: enlightedPoint.lightDirection
-        }))] || [];
+        }));
     }
     
     set clock(clock: Clock) {
@@ -232,14 +235,14 @@ export abstract class AbstractPhysicalObject implements IPhysicalObject {
         if (!this._state) {
             return;
         }
-        this._state = { ...updatedState };
+        this._state = this.clonePhysicalState(updatedState);
     }
 
     set initialState(updatedInitialState: PhysicalObjectState) {
         if (!this._initialState) {
             return;
         }
-        this._initialState = { ...updatedInitialState };
+        this._initialState = this.clonePhysicalState(updatedInitialState);
     }
 
     addEnlightedPoint(enlightedPoint: IEnlightedPoint): void {
@@ -250,9 +253,7 @@ export abstract class AbstractPhysicalObject implements IPhysicalObject {
         this._previousStateBeforeRebound = this.clonePhysicalState(this.stateBeforeRebound);
         this._previousState = this.clonePhysicalState(this._state);
 
-        physicalLaws
-            .filter(() => this.isMoving)
-            .forEach((law: AbstractPhysicalLaw) => law.apply(this, context));
+        physicalLaws.forEach((law: AbstractPhysicalLaw) => law.apply(this, context));
 
         this.updateIsMovingStatus();
     }
@@ -269,7 +270,11 @@ acc: ${this._state.acceleration.toString()}`;
             position: init.position?.clone(),
             velocity: init.velocity?.clone(),
             acceleration: init.acceleration?.clone(),
-            enlightedPoints: init.enlightedPoints ? [...init.enlightedPoints] : [],
+            enlightedPoints: init.enlightedPoints ? init.enlightedPoints.map(ep => ({
+                point: ep.point.clone(),
+                intensity: ep.intensity,
+                lightDirection: ep.lightDirection.clone()
+            })) : [],
             epidemics: init.epidemics ? {...init.epidemics} : null
         } : null;
     }
@@ -286,8 +291,15 @@ acc: ${this._state.acceleration.toString()}`;
             this._latestMovingFlags.push(appearsToBeStopped);
         }
 
-        if (this._isMoving && this._latestMovingFlags.length === this.MOVING_CONSECUTIVE_NUMBERS && this._latestMovingFlags.every(flag => flag)) {
-            this._isMoving = false;
+        if (this._latestMovingFlags.length === this.MOVING_CONSECUTIVE_NUMBERS) {
+            const allStopped = this._latestMovingFlags.every(flag => flag);
+            const anyMoving = this._latestMovingFlags.some(flag => !flag);
+
+            if (this._isMoving && allStopped) {
+                this._isMoving = false;
+            } else if (!this._isMoving && anyMoving) {
+                this._isMoving = true;
+            }
         }
     }
 }
