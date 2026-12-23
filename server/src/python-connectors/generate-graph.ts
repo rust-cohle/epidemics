@@ -1,31 +1,51 @@
-import * as child_process from 'child_process';
-import * as path from 'path';
+import * as child_process from "child_process";
+import * as path from "path";
 import { IEpidemicsSnapshot } from "@epidemics/engine";
-import { PY_SCRIPTS_ROOT } from './python-scripts-root';
+import { PY_SCRIPTS_ROOT, PYTHON_TIMEOUT_MS, PYTHON_BIN, PYTHON_BIN_ARGS } from "./python-scripts-root";
 
 const GENERATE_GRAPH_PY = path.join(PY_SCRIPTS_ROOT, "main.py");
-console.log(GENERATE_GRAPH_PY);
 
 export function generateGraph(resourcePath: string, data: IEpidemicsSnapshot[]): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-        const buffer = Buffer.from(JSON.stringify(data));
-        const encodedData = buffer.toString("base64");
-
-        const pyGenerateGraph = child_process.spawn("python3", [GENERATE_GRAPH_PY, resourcePath, encodedData], {
-            cwd: PY_SCRIPTS_ROOT
+    return new Promise((resolve) => {
+        const pyProcess = child_process.spawn(PYTHON_BIN, [...PYTHON_BIN_ARGS, GENERATE_GRAPH_PY, resourcePath], {
+            cwd: PY_SCRIPTS_ROOT,
+            stdio: ["pipe", "pipe", "pipe"],
         });
 
-        pyGenerateGraph.on("close", (data) => {
-            resolve(true);
+        const timeout = setTimeout(() => {
+            pyProcess.kill("SIGTERM");
+            console.error("[Python] Graph generation timed out.");
+            resolve(false);
+        }, PYTHON_TIMEOUT_MS);
+
+        let stderrOutput = "";
+
+        pyProcess.stdout.on("data", (data: Buffer) => {
+            console.log("[Python]", data.toString().trim());
         });
 
-        pyGenerateGraph.stdout.on("data", (data) => {
-            console.log(data.toString());
+        pyProcess.stderr.on("data", (data: Buffer) => {
+            stderrOutput += data.toString();
         });
 
-        pyGenerateGraph.stderr.on("data", (data) => {
-            console.error(data.toString());
+        pyProcess.on("error", (err) => {
+            clearTimeout(timeout);
+            console.error("[Python] Failed to spawn process:", err);
             resolve(false);
         });
+
+        pyProcess.on("close", (code) => {
+            clearTimeout(timeout);
+            if (code === 0) {
+                resolve(true);
+            } else {
+                console.error(`[Python] Process exited with code ${code}. stderr: ${stderrOutput}`);
+                resolve(false);
+            }
+        });
+
+        // Write JSON data to stdin
+        pyProcess.stdin.write(JSON.stringify(data));
+        pyProcess.stdin.end();
     });
 }

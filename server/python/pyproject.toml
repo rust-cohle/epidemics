@@ -1,0 +1,9 @@
+[project]
+name = "epidemics-graph"
+version = "1.0.0"
+description = "Graph generation for epidemics simulation"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26.0",
+    "matplotlib>=3.8.0",
+]

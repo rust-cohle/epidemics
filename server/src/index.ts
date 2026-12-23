@@ -1,30 +1,32 @@
-import * as path from "path";
 import { ClientsService } from "./clients/clients.service";
+import { config } from "./config";
 import { ApiService } from "./io/api.service";
 import { SocketService } from "./io/io.service";
-import { rootPath } from "./root";
 import { EphemeralStorageService } from "./storage";
 
 const ephemeralStorage = new EphemeralStorageService({
     constants: {
-        CHECK_CLEAN_RESOURCES: 5000, // 10s
-        MAX_RESOURCE_LIFESPAN: 10000, // 2 minutes
+        CHECK_CLEAN_RESOURCES: config.storage.checkCleanIntervalMs,
+        MAX_RESOURCE_LIFESPAN: config.storage.maxResourceLifespanMs,
     },
-    location: path.resolve(rootPath, "../resources/storage")
+    location: config.storage.location,
 });
+
 const clients = new ClientsService({
     constants: {
-        CHECK_UNBAN_USERS_INTERVAL: 1000 * 60, // one minute
-        BAN_DURATION: 1000 * 60 * 60 // one hour
-    }
+        CHECK_UNBAN_USERS_INTERVAL: config.clients.checkUnbanIntervalMs,
+        BAN_DURATION: config.clients.banDurationMs,
+    },
 });
+
 const socketService = new SocketService({
-    port: 3333,
-    dependencies: [ephemeralStorage, clients]
+    port: config.server.socketPort,
+    dependencies: [ephemeralStorage, clients],
 });
 socketService.init();
+
 const apiService = new ApiService({
-    port: 3334,
-    dependencies: [ephemeralStorage, clients]
+    port: config.server.apiPort,
+    dependencies: [ephemeralStorage, clients],
 });
 apiService.init();

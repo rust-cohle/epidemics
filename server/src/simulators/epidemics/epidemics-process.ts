@@ -3,7 +3,7 @@ import { Observable } from "rxjs";
 import { IPrecomputeConfig } from "../../common/precompute-config";
 import { ComputationEvent, IComputationProgressEvent } from "../common/computation-event";
 
-process.on("message", message => {
+process.on("message", (message: { config: IPrecomputeConfig & EpidemicsWorldConfig }) => {
     epidemicsComputation$(message.config)
         .subscribe((computationEvent: IComputationProgressEvent<ISpaceTimeRecord>) => {
             process.send(computationEvent, () => {
@@ -19,7 +19,13 @@ export function epidemicsComputation$(config: IPrecomputeConfig & EpidemicsWorld
         const world = generateEpidemicsWorld({
             width: config.width || 1000,
             height: config.height || 1000,
-            numberOfPersons: config.numberOfPersons || 100
+            numberOfPersons: config.numberOfPersons || 100,
+            transmissionProbability: config.transmissionProbability,
+            interactionRadius: config.interactionRadius,
+            initialContagiousRatio: config.initialContagiousRatio,
+            incubationIterations: config.incubationIterations,
+            recoveryIterations: config.recoveryIterations,
+            mortalityProbability: config.mortalityProbability,
         });
 
         observer.next({
@@ -41,19 +47,34 @@ export function epidemicsComputation$(config: IPrecomputeConfig & EpidemicsWorld
         const computationStart = Date.now();
         let computationTime = computationStart;
 
-        const EMIT_PROGRESS_EVERY_FRAMES = 50;
+        const EMIT_PROGRESS_EVERY_FRAMES = 10;
         const epidemicsSnapshots: IEpidemicsSnapshot[] = [];
-        for (let i = 0; i < numberOfFrames; i++) {
-            // Epidemics snapshot must be computed everytime (getter) since it's calculated based from previous value
-            world.updateEpidemicsSnapshot();
-            const epidemicsSnapshot = world.epidemicsSnapshot;
+        let emittedEpidemicsCount = 0;
 
-            // Everytime we need a global snapshot (config), send it to UI
+        // Capture initial snapshot
+        world.updateEpidemicsSnapshot();
+        epidemicsSnapshots.push({ counts: { ...world.epidemicsSnapshot.counts } });
+
+        for (let i = 0; i < numberOfFrames; i++) {
+            time += interval;
+            world.tick(time);
+            snapshots.push(world.snapshot);
+
+            // Update epidemics snapshot every frame
+            world.updateEpidemicsSnapshot();
+            epidemicsSnapshots.push({ counts: { ...world.epidemicsSnapshot.counts } });
+
+            // Emit progress periodically
             if (i > 0 && i % EMIT_PROGRESS_EVERY_FRAMES === 0) {
-                epidemicsSnapshots.push(epidemicsSnapshot);
                 computationTime = Date.now();
 
-                const ellapsed = computationTime - computationStart;
+                const elapsed = computationTime - computationStart;
+
+                // Send only the snapshots produced since the last emit (delta),
+                // so progress traffic stays O(n) instead of O(n^2) on long runs.
+                const newEpidemics = epidemicsSnapshots.slice(emittedEpidemicsCount);
+                emittedEpidemicsCount = epidemicsSnapshots.length;
+
                 observer.next({
                     type: ComputationEvent.Progressing,
                     progress: {
@@ -64,15 +85,12 @@ export function epidemicsComputation$(config: IPrecomputeConfig & EpidemicsWorld
                         },
                         progression: {
                             percent: Math.round((i / numberOfFrames) * 100),
-                            etaInMs: (numberOfFrames * ellapsed) / i
+                            etaInMs: ((numberOfFrames - i) * elapsed) / i
                         },
-                        epidemics: epidemicsSnapshots
+                        epidemics: newEpidemics.map(s => ({ counts: { ...s.counts } }))
                     }
                 });
             }
-            time += interval;
-            world.tick(time);
-            snapshots.push(world.snapshot);
         }
 
         const record: ISpaceTimeEpidemicsRecord = {

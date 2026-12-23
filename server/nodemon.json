@@ -1,5 +1,9 @@
 {
-    "ignore": [
-        "resources/scenarios/*"
-    ]
+  "watch": ["dist", "../engine/dist"],
+  "ext": "js,json",
+  "ignore": ["dist/**/*.map", "../engine/dist/**/*.map", "resources/storage/*"],
+  "delay": "500",
+  "env": {
+    "NODE_ENV": "development"
+  }
 }

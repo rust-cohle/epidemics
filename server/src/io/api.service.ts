@@ -1,6 +1,6 @@
 import express from "express";
 import { EphemeralStorageService } from "../storage";
-import { ClientsService } from "src/clients/clients.service";
+import { ClientsService } from "../clients/clients.service";
 
 export interface ApiConfig {
     port: number;
@@ -72,7 +72,8 @@ export class ApiService {
      * @returns 
      */
     private bannedMiddleware(req: express.Request, res: express.Response, next: express.NextFunction): void {
-        const ip = req.headers['x-forwarded-for'] as string || req.connection.remoteAddress;
+        const forwarded = req.headers['x-forwarded-for'];
+        const ip = (typeof forwarded === 'string' ? forwarded : forwarded?.[0]) || req.socket.remoteAddress || '';
         if (this.clientsManager.isBanned(ip)) {
             console.log(`[API] ${req.method} ${req.path} aborted: ${ip} is banned.`);
             res.status(401).json({type: "error", message: "Client is banned."});

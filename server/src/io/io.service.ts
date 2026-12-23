@@ -9,12 +9,13 @@ import { forkEpidemicsProcess$ } from "../simulators/epidemics/epidemics-precomp
 import { ResourceCreated } from "../storage/common/resource";
 import { ClientsService } from "../clients/clients.service";
 import { generateGraph } from "../python-connectors";
+import { config } from "../config";
 
 const constants = {
-    MAX_CONCCURRENT_COMPUTATIONS: 4,
-    MAX_PER_CLIENT_COMPUTATIONS: 1,
-    MAX_FAILED_ATTEMPTS: 5,
-    CLEAR_ATTEMPTS_INTERVAL: 1000 * 60, // one minute
+    MAX_CONCURRENT_COMPUTATIONS: config.computation.maxConcurrent,
+    MAX_PER_CLIENT_COMPUTATIONS: config.computation.maxPerClient,
+    MAX_FAILED_ATTEMPTS: config.computation.maxFailedAttempts,
+    CLEAR_ATTEMPTS_INTERVAL: config.computation.clearAttemptsIntervalMs,
 }
 
 export interface ISocketConfig {
@@ -134,7 +135,7 @@ export class SocketService {
         }
 
 
-        if (this.computations.total >= constants.MAX_CONCCURRENT_COMPUTATIONS) {
+        if (this.computations.total >= constants.MAX_CONCURRENT_COMPUTATIONS) {
             console.warn(`[Socket] [Computation] Refused: too many overall computations.`);
             socket.emit("computationProgressEvent", {
                 type: ComputationEvent.NotStarted
@@ -172,57 +173,74 @@ export class SocketService {
         console.log(`[Socket] [Computation] Starting with options: ${JSON.stringify(data)}.`);
         perClientComputations.onGoing += 1;
 
-        forkEpidemicsProcess$(data).subscribe(async (computationEvent: IComputationProgressEvent<ISpaceTimeEpidemicsRecord>) => {
-            if(computationEvent.type === ComputationEvent.Progressing) {
-                socket.emit("computationProgressEvent", JSON.stringify(computationEvent));
-                // try {
-                //     const graphPath = await generateGraph(computationEvent.progress.epidemics);
-                //     console.log(graphPath);
-                // } catch(err) {
-                //     console.error("[Socket] [Computation] Failed to create a graph: ", err);
-                // }
-            }
+        let released = false;
+        const releaseComputation = () => {
+            if (released) return;
+            released = true;
+            perClientComputations.onGoing -= 1;
+            this.computations.total -= 1;
+        };
 
-            if(computationEvent.type === ComputationEvent.Complete) {
-                const payload = computationEvent.payload;
-                
-                let resource: ResourceCreated;
-                try {
-                    resource = await this.ephemeralStorage.createResource(JSON.stringify(payload), "application/json");
-                } catch(err) {
-                    console.error(err);
-                    perClientComputations.onGoing -= 1;
-                    this.computations.total -= 1;
-                    return;
+        forkEpidemicsProcess$(data).subscribe({
+            next: async (computationEvent: IComputationProgressEvent<ISpaceTimeEpidemicsRecord>) => {
+                if (computationEvent.type === ComputationEvent.Progressing) {
+                    socket.emit("computationProgressEvent", computationEvent);
                 }
 
-                if (!resource.created) {
-                    socket.emit("computationProgressEvent", {
-                        type: ComputationEvent.Failed
-                    });
-                    perClientComputations.onGoing -= 1;
-                    this.computations.total -= 1;
-                    return;
+                if (computationEvent.type === ComputationEvent.Complete) {
+                    const payload = computationEvent.payload;
+
+                    let resource: ResourceCreated;
+                    try {
+                        resource = await this.ephemeralStorage.createResource(JSON.stringify(payload), "application/json");
+                    } catch (err) {
+                        console.error(err);
+                        releaseComputation();
+                        return;
+                    }
+
+                    if (!resource.created) {
+                        socket.emit("computationProgressEvent", {
+                            type: ComputationEvent.Failed
+                        });
+                        releaseComputation();
+                        return;
+                    }
+
+                    let graphUuid: string | null = null;
+                    try {
+                        const graphResource = this.ephemeralStorage.createDelegatedResource("image/png");
+                        const graphPath = path.join(this.ephemeralStorage.storageLocation, graphResource.resource.uuid);
+                        const isGraphGenerated = await generateGraph(graphPath, computationEvent.payload.epidemics);
+                        if (isGraphGenerated) {
+                            graphUuid = graphResource.resource.uuid;
+                        }
+                    } catch (err) {
+                        console.error("[Socket] [Computation] Failed to create a graph: ", err);
+                    }
+
+                    const resourceComputedEvent: IComputationProgressEvent<ResourceCreated & { graphUuid?: string }> = {
+                        type: ComputationEvent.Complete,
+                        payload: {
+                            ...resource,
+                            graphUuid: graphUuid ?? undefined
+                        }
+                    };
+
+                    socket.emit("computationProgressEvent", resourceComputedEvent);
+                    releaseComputation();
                 }
-
-                let isGraphGenerated = false;
-                try {
-                    const graphResource = this.ephemeralStorage.createDelegatedResource("image/png");
-                    const graphPath = path.join(this.ephemeralStorage.storageLocation, graphResource.resource.uuid);
-                    isGraphGenerated = await generateGraph(graphPath, computationEvent.payload.epidemics);
-                } catch (err) {
-                    console.error("[Socket] [Computation] Failed to create a graph: ", err);
-                }
-
-                const resourceComputedEvent: IComputationProgressEvent<ResourceCreated> = {
-                    type: ComputationEvent.Complete,
-                    payload: resource
-                };
-    
-                socket.emit("computationProgressEvent", resourceComputedEvent);
-
-                perClientComputations.onGoing -= 1;
-                this.computations.total -= 1;
+            },
+            error: (err) => {
+                console.error("[Socket] [Computation] Process error:", err);
+                socket.emit("computationProgressEvent", {
+                    type: ComputationEvent.Failed
+                });
+                releaseComputation();
+            },
+            complete: () => {
+                // Ensure counters are released even if Complete event was never received
+                releaseComputation();
             }
         });
     }

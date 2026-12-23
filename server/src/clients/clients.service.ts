@@ -9,7 +9,7 @@ export interface Client {
     start: number
 }
 
-export class ClientsService {3
+export class ClientsService {
     private _bannedClients: Client[] = [];
 
     constructor(private config: ClientsConfig) {

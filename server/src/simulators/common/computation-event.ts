@@ -18,6 +18,10 @@ export interface IComputationProgress {
         percent: number;
         etaInMs: number;
     },
+    /**
+     * Epidemics snapshots produced since the previous progress event (delta).
+     * Consumers accumulate them to rebuild the full history.
+     */
     epidemics: IEpidemicsSnapshot[]
 }
 

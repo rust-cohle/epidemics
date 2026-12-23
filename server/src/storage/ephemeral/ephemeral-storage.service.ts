@@ -40,7 +40,7 @@ export class EphemeralStorageService extends StorageService {
     }
 
     async createResource(data: string | Readable, contentType = "application/json"): Promise<ResourceCreated> {
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             const uuid = uuidv4();
             const resource: EphemeralResource = {
                 uuid,
@@ -49,12 +49,6 @@ export class EphemeralStorageService extends StorageService {
             };
 
             const fileStream = fs.createWriteStream(this.getResourcePath(resource.uuid));
-            if (typeof data === "string") {
-                fileStream.write(data);
-                fileStream.end();
-            } else if (data instanceof Readable) {
-                data.pipe(fileStream);
-            }
 
             fileStream.on("finish", () => {
                 resolve({
@@ -70,6 +64,20 @@ export class EphemeralStorageService extends StorageService {
                     resource: null
                 });
             });
+
+            if (typeof data === "string") {
+                fileStream.write(data);
+                fileStream.end();
+            } else if (data instanceof Readable) {
+                data.pipe(fileStream);
+            } else {
+                console.error(`[Ephemeral] Invalid data type for resource ${uuid}. Expected string or Readable.`);
+                fileStream.end();
+                resolve({
+                    created: false,
+                    resource: null
+                });
+            }
         });
     }
 

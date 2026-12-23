@@ -1,6 +1,6 @@
 import * as path from "path";
-import constants from "../constants";
+import { config } from "../../config";
 
-export function getScenarioPath(scenarioType: string, scenarioName: string) {
-    return path.join(constants.SCENARIOS_ROOT, scenarioType, scenarioName);
+export function getScenarioPath(scenarioType: string, scenarioName: string): string {
+    return path.join(config.resources.scenariosRoot, scenarioType, scenarioName);
 }
